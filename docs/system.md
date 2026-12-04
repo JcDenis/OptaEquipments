@@ -32,6 +32,9 @@ Each Opta downloads the firmware of its own "Firmware file URL" (`updateUrl`, se
 and reads the firmware version in the version file next to it (`.json` instead of `.ota`), 1 minute after boot then every hour.
 It installs the firmware if this version is higher than its own.
 
+The version file also gives the SHA-256 fingerprint of the firmware: OptaLinker 1.4.2 or later verifies it after the download
+and cancels the update if the file is not the expected one (corrupted or replaced on the way).
+
 | Firmware | Firmware URL to set on the Opta | Version file |
 | --- | --- | --- |
 | For all devices | `http://<server>:<port>/optafirmware.ota` | `/optafirmware.json` |
