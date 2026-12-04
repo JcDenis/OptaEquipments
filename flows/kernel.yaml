@@ -297,10 +297,14 @@
     - 668f8c2606240642
     - 94ba0fd87c23ff38
     - cf21433f7f25224a
+    - acb2a9d02af74c55
+    - 00ceefed0b803e41
+    - 3099d15f15c67813
+    - 79d43848301c23fb
   x: 94
   'y': 5079
   w: 892
-  h: 482
+  h: 602
 - id: 8cc9a474d6cd27ec
   type: group
   z: f6f2187d.f17ca8
@@ -4626,27 +4630,31 @@
   g: 64e28c88b4c7b710
   name: data
   func: >-
-    // Get HTTP response for opta ota firmware response
+    // Get HTTP response for opta ota  firmware
 
 
     // Stored firmware can be a Buffer (memory cache) or a serialized Buffer
     {type:'Buffer',data:[...]} (file context after restart)
 
-    const stored = global.get('opta.buffer', 'file');
+    const toBuffer = (stored) => {
+        if (Buffer.isBuffer(stored)) {
+            return stored;
+        } else if (stored && stored.type === 'Buffer' && Array.isArray(stored.data)) {
+            return Buffer.from(stored.data);
+        } else if (Array.isArray(stored)) {
+            return Buffer.from(stored);
+        }
 
-    let firmware = null;
-
-    if (Buffer.isBuffer(stored)) {
-        firmware = stored;
-    } else if (stored && stored.type === 'Buffer' && Array.isArray(stored.data))
-    {
-        firmware = Buffer.from(stored.data);
-    } else if (Array.isArray(stored)) {
-        firmware = Buffer.from(stored);
-    }
+        return null;
+    };
 
 
-    if ((global.get('opta.version', 'file') || 0) > 0
+    const version = Number(global.get('opta.version', 'file') || 0);
+
+    const firmware = toBuffer(global.get('opta.buffer', 'file'));
+
+
+    if (version > 0
         && firmware !== null
         && firmware.length > 0
     ) {
@@ -4658,7 +4666,7 @@
             'Content-Type':'application/octet-stream',
             'Content-Length':firmware.length,
             'Connection':'close',
-            'Content-Disposition':'attachment; filename="' + global.get('opta.version', 'file') + '.ota"'
+            'Content-Disposition':'attachment; filename="' + version + '.ota"'
         };
 
         return [msg, null];
@@ -4692,12 +4700,14 @@
   z: f6f2187d.f17ca8
   g: 64e28c88b4c7b710
   name: data
-  func: |-
-    // Get HTTP response for opta ota version
+  func: >-
+    // Get HTTP response for opta ota  version (read by OptaLinker next to the
+    firmware file)
+
 
     if ((global.get('opta.version', 'file') || 0) > 0) {
         msg.payload = JSON.stringify({
-            'version': global.get('opta.version', 'file'),
+            'version': Number(global.get('opta.version', 'file')),
             'uri': '/optafirmware.ota'
         });
         msg.headers = {
@@ -4709,6 +4719,7 @@
         return [msg, null];
     }
 
+
     return [null, msg];
   outputs: 2
   timeout: 0
@@ -4718,6 +4729,132 @@
   libs: []
   x: 750
   'y': 5520
+  wires:
+    - - 37ef0dacd1f0e952
+    - - 6eaf225aac0649db
+- id: acb2a9d02af74c55
+  type: http in
+  z: f6f2187d.f17ca8
+  g: 64e28c88b4c7b710
+  name: opta ota test
+  url: /optafirmware-test.ota
+  method: get
+  upload: false
+  skipBodyParsing: false
+  swaggerDoc: ''
+  x: 190
+  'y': 5580
+  wires:
+    - - 00ceefed0b803e41
+- id: 00ceefed0b803e41
+  type: function
+  z: f6f2187d.f17ca8
+  g: 64e28c88b4c7b710
+  name: data
+  func: >-
+    // Get HTTP response for opta ota test firmware
+
+
+    // Stored firmware can be a Buffer (memory cache) or a serialized Buffer
+    {type:'Buffer',data:[...]} (file context after restart)
+
+    const toBuffer = (stored) => {
+        if (Buffer.isBuffer(stored)) {
+            return stored;
+        } else if (stored && stored.type === 'Buffer' && Array.isArray(stored.data)) {
+            return Buffer.from(stored.data);
+        } else if (Array.isArray(stored)) {
+            return Buffer.from(stored);
+        }
+
+        return null;
+    };
+
+
+    const version = Number(global.get('optatest.version', 'file') || 0);
+
+    const firmware = toBuffer(global.get('optatest.buffer', 'file'));
+
+
+    if (version > 0
+        && firmware !== null
+        && firmware.length > 0
+    ) {
+        // Payload MUST be a Buffer, otherwise http response node sends it as JSON text
+        msg.payload = firmware;
+
+        msg.headers = {
+            'Accept-Ranges':'bytes',
+            'Content-Type':'application/octet-stream',
+            'Content-Length':firmware.length,
+            'Connection':'close',
+            'Content-Disposition':'attachment; filename="' + version + '.ota"'
+        };
+
+        return [msg, null];
+    }
+
+
+    return [null, msg];
+  outputs: 2
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 750
+  'y': 5580
+  wires:
+    - - 37ef0dacd1f0e952
+    - - 6eaf225aac0649db
+- id: 3099d15f15c67813
+  type: http in
+  z: f6f2187d.f17ca8
+  g: 64e28c88b4c7b710
+  name: opta version test
+  url: /optafirmware-test.json
+  method: get
+  upload: false
+  skipBodyParsing: false
+  swaggerDoc: ''
+  x: 200
+  'y': 5640
+  wires:
+    - - 79d43848301c23fb
+- id: 79d43848301c23fb
+  type: function
+  z: f6f2187d.f17ca8
+  g: 64e28c88b4c7b710
+  name: data
+  func: >-
+    // Get HTTP response for opta ota test version (read by OptaLinker next to
+    the firmware file)
+
+
+    if ((global.get('optatest.version', 'file') || 0) > 0) {
+        msg.payload = JSON.stringify({
+            'version': Number(global.get('optatest.version', 'file')),
+            'uri': '/optafirmware-test.ota'
+        });
+        msg.headers = {
+            'Content-Type': 'application/json',
+            'Content-Length': msg.payload.length,
+            'Connection': 'close'
+        };
+
+        return [msg, null];
+    }
+
+
+    return [null, msg];
+  outputs: 2
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 750
+  'y': 5640
   wires:
     - - 37ef0dacd1f0e952
     - - 6eaf225aac0649db

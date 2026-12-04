@@ -27,10 +27,22 @@
     - 07f0ee724dbe2db8
     - 2fdf6a9ba5514acd
     - 3a5011bc85861dc7
+    - 463e23e26b857c1e
+    - 60e2f8bc3388d932
+    - fb31666202825735
+    - d4cf4b160bee49c7
+    - 036c65a8091b8bc2
+    - 5e2cb56018f78bb9
+    - 46ff68126c84b9be
+    - 8097b2ec50570450
+    - 22c197c34c717100
+    - eecf42fa79d38993
+    - 4c6773a7b8210d39
+    - 8060594d7a8490b2
   x: 104
   'y': 1459
   w: 1142
-  h: 202
+  h: 442
 - id: 43bcc4020c29e03d
   type: group
   z: 44465f18e06bb58d
@@ -154,7 +166,7 @@
     - 9fc7fa689859e74b
     - 6fe4fe933a866620
   x: 104
-  'y': 1699
+  'y': 1939
   w: 792
   h: 262
 - id: 67a829c8d69b7b01
@@ -246,6 +258,7 @@
   wires:
     - - ab47a91101bee735
       - 8231842dd80b938e
+      - eecf42fa79d38993
 - id: 3ef1ad4d211cdc1a
   type: debug
   z: 44465f18e06bb58d
@@ -752,6 +765,465 @@
   wires:
     - - a4fb301472039371
       - 80e11615d0347342
+- id: 463e23e26b857c1e
+  type: ui-text-input
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  group: dc73b5e0cedbb3eb
+  name: system - ota - test - version
+  label: Test version
+  order: 3
+  width: '2'
+  height: '1'
+  topic: topic
+  topicType: msg
+  mode: text
+  tooltip: Sous la form 10101
+  delay: 300
+  passthru: false
+  sendOnDelay: false
+  sendOnBlur: true
+  sendOnEnter: true
+  className: ''
+  clearable: false
+  sendOnClear: false
+  icon: ''
+  iconPosition: left
+  iconInnerPosition: inside
+  x: 480
+  'y': 1700
+  wires:
+    - - 60e2f8bc3388d932
+- id: 60e2f8bc3388d932
+  type: function
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: test version
+  func: >-
+    // Get user from UI element
+
+    msg = await node.linkcall('kernel - hmi', msg);
+
+
+    // Check user right
+
+    if (![ 'admin' ].includes(msg.hmi.level)) {
+
+        return;
+    }
+
+
+    const version = Number(msg.payload);
+
+
+    // Pending test version of this user, used by next test firmware upload
+
+    flow.set('form_test_version["' + msg.hmi.id + '"]', version > 0 ? version :
+    0);
+
+
+    return;
+  outputs: 1
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 750
+  'y': 1700
+  wires:
+    - []
+- id: fb31666202825735
+  type: ui-file-input
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  group: dc73b5e0cedbb3eb
+  name: system - ota - test - file
+  order: 4
+  width: '4'
+  height: '1'
+  topic: topic
+  topicType: msg
+  label: Upload a test firmware
+  icon: ''
+  allowMultiple: false
+  accept: .ota
+  className: ''
+  x: 470
+  'y': 1760
+  wires:
+    - - d4cf4b160bee49c7
+- id: d4cf4b160bee49c7
+  type: function
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: test upload
+  func: >-
+    // Get user from UI element
+
+    msg = await node.linkcall('kernel - hmi', msg);
+
+
+    // Check user right
+
+    if (![ 'admin' ].includes(msg.hmi.level) || msg.payload === '') {
+
+        return;
+    }
+
+
+    const version = Number(flow.get('form_test_version["' + msg.hmi.id + '"]')
+    || 0);
+
+    if (version < 1) {
+        // UI notice
+        msg.notice = 'Set the test version (form 10401) before uploading the test firmware';
+        msg = await node.linkcall('ui - notice', msg);
+
+        // Clear file input
+        return [ msg, null ];
+    }
+
+
+    global.set('optatest', {
+        'version': version,
+        'buffer': msg.payload
+    }, 'file');
+
+
+    flow.set('form_test_version["' + msg.hmi.id + '"]', 0);
+
+
+    // UI notice
+
+    msg.notice = 'Test firmware ' + version + ' available on
+    /optafirmware-test.ota';
+
+    msg = await node.linkcall('ui - notice', msg);
+
+
+    // Ask devices to check their firmware version now (test device reads
+    /optafirmware-test.json)
+
+    const current = Number(global.get('opta.version', 'file') || 0);
+
+
+    return [ msg, current > 0 ? { 'topic': '', 'payload': current } : null ];
+  outputs: 2
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 750
+  'y': 1760
+  wires:
+    - - 036c65a8091b8bc2
+    - - 4c6773a7b8210d39
+- id: 036c65a8091b8bc2
+  type: function
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: data
+  func: |-
+    msg.topic = '';
+    msg.payload = '';
+
+    return msg;
+  outputs: 1
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 1050
+  'y': 1760
+  wires:
+    - - fb31666202825735
+- id: 5e2cb56018f78bb9
+  type: ui-button
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  group: dc73b5e0cedbb3eb
+  name: system - ota - test - promote
+  label: Promote to all devices
+  order: 5
+  width: '3'
+  height: '1'
+  emulateClick: false
+  tooltip: ''
+  color: ''
+  bgcolor: ''
+  className: ''
+  icon: ''
+  iconPosition: left
+  payload: ''
+  payloadType: str
+  topic: topic
+  topicType: msg
+  buttonColor: ''
+  textColor: ''
+  iconColor: ''
+  enableClick: true
+  enablePointerdown: false
+  pointerdownPayload: ''
+  pointerdownPayloadType: str
+  enablePointerup: false
+  pointerupPayload: ''
+  pointerupPayloadType: str
+  x: 480
+  'y': 1820
+  wires:
+    - - 46ff68126c84b9be
+- id: 46ff68126c84b9be
+  type: function
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: test promote
+  func: >-
+    // Get user from UI element
+
+    msg = await node.linkcall('kernel - hmi', msg);
+
+
+    // Check user right
+
+    if (![ 'admin' ].includes(msg.hmi.level)) {
+
+        return;
+    }
+
+
+    // Test firmware: global optatest = { version, buffer }, served on
+    /optafirmware-test.ota and /optafirmware-test.json
+
+    const test = global.get('optatest', 'file') || { };
+
+    const isTest = Number(test.version) > 0 && !!test.buffer;
+
+
+    if (!isTest) {
+        // UI notice
+        msg.notice = 'No test firmware to promote';
+        msg = await node.linkcall('ui - notice', msg);
+
+        return;
+    }
+
+
+    // Test firmware becomes the firmware of all devices
+
+    global.set('opta', {
+        'version': Number(test.version),
+        'buffer': test.buffer
+    }, 'file');
+
+    global.set('optatest', { 'version': 0, 'buffer': '' }, 'file');
+
+
+    // UI notice
+
+    msg.notice = 'Firmware ' + test.version + ' proposed to all devices, set
+    back the test device firmware URL to /optafirmware.ota';
+
+    msg = await node.linkcall('ui - notice', msg);
+
+
+    delete msg.hmi;
+
+    delete msg.dictionary;
+
+
+    return [
+        { 'topic': '', 'payload': Number(test.version) },
+        { ...msg, 'topic': '', 'payload': Number(test.version) },
+        { ...msg, 'topic': '', 'payload': '' }
+    ];
+  outputs: 3
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 750
+  'y': 1820
+  wires:
+    - - 4c6773a7b8210d39
+    - - 67a829c8d69b7b01
+    - - 463e23e26b857c1e
+- id: 8097b2ec50570450
+  type: ui-button
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  group: dc73b5e0cedbb3eb
+  name: system - ota - test - remove
+  label: Remove test firmware
+  order: 6
+  width: '3'
+  height: '1'
+  emulateClick: false
+  tooltip: ''
+  color: ''
+  bgcolor: ''
+  className: ''
+  icon: ''
+  iconPosition: left
+  payload: ''
+  payloadType: str
+  topic: topic
+  topicType: msg
+  buttonColor: ''
+  textColor: ''
+  iconColor: ''
+  enableClick: true
+  enablePointerdown: false
+  pointerdownPayload: ''
+  pointerdownPayloadType: str
+  enablePointerup: false
+  pointerupPayload: ''
+  pointerupPayloadType: str
+  x: 480
+  'y': 1880
+  wires:
+    - - 22c197c34c717100
+- id: 22c197c34c717100
+  type: function
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: test remove
+  func: >-
+    // Get user from UI element
+
+    msg = await node.linkcall('kernel - hmi', msg);
+
+
+    // Check user right
+
+    if (![ 'admin' ].includes(msg.hmi.level)) {
+
+        return;
+    }
+
+
+    global.set('optatest', { 'version': 0, 'buffer': '' }, 'file');
+
+    flow.set('form_test_version["' + msg.hmi.id + '"]', 0);
+
+
+    // UI notice
+
+    msg.notice = 'Test firmware removed, set back the test device firmware URL
+    to /optafirmware.ota';
+
+    msg = await node.linkcall('ui - notice', msg);
+
+
+    delete msg.hmi;
+
+    delete msg.dictionary;
+
+
+    return { ...msg, 'topic': '', 'payload': '' };
+  outputs: 1
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 750
+  'y': 1880
+  wires:
+    - - 463e23e26b857c1e
+- id: eecf42fa79d38993
+  type: function
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: test data
+  func: >-
+    // Get user from UI element
+
+    msg = await node.linkcall('kernel - hmi', msg);
+
+
+    // Test firmware: global optatest = { version, buffer }, served on
+    /optafirmware-test.ota and /optafirmware-test.json
+
+    const test = global.get('optatest', 'file') || { };
+
+    const isTest = Number(test.version) > 0 && !!test.buffer;
+
+
+    flow.set('form_test_version["' + msg.hmi.id + '"]', 0);
+
+
+    delete msg.hmi;
+
+    delete msg.dictionary;
+
+
+    return [
+        { ...msg, 'topic': '', 'payload': isTest ? Number(test.version) : '' },
+        { ...msg, 'topic': '', 'payload': '' }
+    ];
+  outputs: 2
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 310
+  'y': 1660
+  wires:
+    - - 463e23e26b857c1e
+    - - fb31666202825735
+- id: 4c6773a7b8210d39
+  type: function
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: commands
+  func: >-
+    // Commands to devices can be disabled (System > Application, or
+    OPTA_COMMANDS=false)
+
+    if (env.get('OPTA_COMMANDS') === 'false' ||
+    global.get('kernel.app.commands') === false) {
+        node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'commands disabled' });
+
+        return;
+    }
+
+
+    node.status({ });
+
+
+    return msg;
+  outputs: 1
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 890
+  'y': 1820
+  wires:
+    - - 8060594d7a8490b2
+- id: 8060594d7a8490b2
+  type: mqtt out
+  z: 44465f18e06bb58d
+  g: 7c224f2f2afc76d3
+  name: firmware version - check
+  topic: opta/distant/ota/version
+  qos: '0'
+  retain: 'true'
+  respTopic: ''
+  contentType: ''
+  userProps: ''
+  correl: ''
+  expiry: ''
+  broker: f516c1341f0f634c
+  x: 1090
+  'y': 1820
+  wires: []
 - id: 1c423cb24f5a5aed
   type: function
   z: 44465f18e06bb58d
@@ -1619,7 +2091,10 @@
   g: 7c224f2f2afc76d3
   name: data
   func: |-
-    flow.set('form_version', 0);
+    // Get user from UI element
+    msg = await node.linkcall('kernel - hmi', msg);
+
+    flow.set('form_version["' + msg.hmi.id + '"]', 0);
 
     msg.topic = '';
     msg.payload = 0;
@@ -1629,9 +2104,9 @@
     if (opta_version > 0) {
         msg.payload = opta_version;
     }
-    else {
-        global.set('opta.version', 0, 'file');
-    }
+
+    delete msg.hmi;
+    delete msg.dictionary;
 
     return msg;
   outputs: 1
@@ -1669,24 +2144,54 @@
   z: 44465f18e06bb58d
   g: 7c224f2f2afc76d3
   name: data
-  func: |-
+  func: >-
 
     // Get user from UI element
+
     msg = await node.linkcall('kernel - hmi', msg);
 
+
     // Check user right
+
     if (![ 'admin' ].includes(msg.hmi.level) || msg.payload === '') {
 
         return;
     }
 
+
+    const opta_version = Number(flow.get('form_version["' + msg.hmi.id + '"]')
+    || 0);
+
+    if (opta_version < 1) {
+        // UI notice
+        msg.notice = 'Set the firmware version (form 10401) before uploading the firmware';
+        msg = await node.linkcall('ui - notice', msg);
+
+        // Clear file input
+        return [ msg, null ];
+    }
+
+
     global.set('opta', {
-        'version': Number(flow.get('form_version') || 0),
+        'version': opta_version,
         'buffer': msg.payload
     }, 'file');
 
-    return msg;
-  outputs: 1
+
+    flow.set('form_version["' + msg.hmi.id + '"]', 0);
+
+
+    // UI notice
+
+    msg.notice = 'Firmware ' + opta_version + ' proposed to all devices';
+
+    msg = await node.linkcall('ui - notice', msg);
+
+
+    // Clear file input and announce version to all devices
+
+    return [ msg, msg ];
+  outputs: 2
   timeout: 0
   noerr: 0
   initialize: ''
@@ -1696,47 +2201,51 @@
   'y': 1560
   wires:
     - - 8231842dd80b938e
-      - 2fdf6a9ba5514acd
+    - - 2fdf6a9ba5514acd
 - id: 07f0ee724dbe2db8
   type: function
   z: 44465f18e06bb58d
   g: 7c224f2f2afc76d3
   name: data
-  func: |-
-
+  func: >-
     // Get user from UI element
+
     msg = await node.linkcall('kernel - hmi', msg);
 
+
     // Check user right
+
     if (![ 'admin' ].includes(msg.hmi.level)) {
 
         return;
     }
 
+
     const opta_version = Number(msg.payload);
 
+
+    // Pending version of this user, used by next firmware upload (current
+    firmware is kept until upload)
+
+    flow.set('form_version["' + msg.hmi.id + '"]', opta_version > 0 ?
+    opta_version : 0);
+
+
     msg.payload = '';
+
     msg.class = '';
+
     msg.enabled = true;
 
-    if (opta_version < 1) {
-
-        return [ null, msg ];
-    }
-
-    flow.set('form_version', opta_version);
-
-    global.set('opta.version', {
-        'verion': 0,
-        'buffer': ''
-    }, 'file');
-
-    msg.payload = 0;
 
     delete msg.hmi;
+
     delete msg.dictionary;
 
-    return [ msg, null ];
+
+    // Clear file input
+
+    return [ null, msg ];
   outputs: 2
   timeout: 0
   noerr: 0
@@ -1889,7 +2398,7 @@
     - 0c83fe1f9690e061
     - f115ea35c799ae8a
   x: 145
-  'y': 1800
+  'y': 2040
   wires:
     - - 31bfab192e2ed76c
 - id: 31bfab192e2ed76c
@@ -1951,7 +2460,7 @@
   finalize: ''
   libs: []
   x: 270
-  'y': 1800
+  'y': 2040
   wires:
     - - 5b5e9a2220b1b062
     - - d6730a00d39b815a
@@ -2002,7 +2511,7 @@
   action: replace
   className: ''
   x: 500
-  'y': 1740
+  'y': 1980
   wires:
     - - 4e2673a49fda749b
 - id: d6730a00d39b815a
@@ -2051,7 +2560,7 @@
   action: replace
   className: ''
   x: 500
-  'y': 1800
+  'y': 2040
   wires:
     - - 4e2673a49fda749b
 - id: e808b2d0f038606b
@@ -2086,7 +2595,7 @@
   pointerupPayload: ''
   pointerupPayloadType: str
   x: 490
-  'y': 1860
+  'y': 2100
   wires:
     - - 3524ea127575a179
 - id: 4e2673a49fda749b
@@ -2149,7 +2658,7 @@
   finalize: ''
   libs: []
   x: 730
-  'y': 1800
+  'y': 2040
   wires:
     - - 7d204be423155f87
     - - f115ea35c799ae8a
@@ -2229,7 +2738,7 @@
   finalize: ''
   libs: []
   x: 730
-  'y': 1860
+  'y': 2100
   wires:
     - - 7d204be423155f87
     - - f115ea35c799ae8a
@@ -2242,7 +2751,7 @@
   links:
     - e60e4ab7617738c3
   x: 855
-  'y': 1800
+  'y': 2040
   wires: []
 - id: f115ea35c799ae8a
   type: link out
@@ -2253,7 +2762,7 @@
   links:
     - 505480cb0e3079f8
   x: 855
-  'y': 1860
+  'y': 2100
   wires: []
 - id: fcbf5b7adea30d86
   type: link in
@@ -2262,7 +2771,7 @@
   name: system - orphan - list
   links: []
   x: 145
-  'y': 1920
+  'y': 2160
   wires:
     - - 9fc7fa689859e74b
 - id: 9fc7fa689859e74b
@@ -2398,7 +2907,7 @@
   finalize: ''
   libs: []
   x: 270
-  'y': 1920
+  'y': 2160
   wires:
     - - 6fe4fe933a866620
 - id: 6fe4fe933a866620
@@ -2409,5 +2918,5 @@
   mode: return
   links: []
   x: 395
-  'y': 1920
+  'y': 2160
   wires: []

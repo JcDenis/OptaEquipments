@@ -26,7 +26,46 @@ A last form deletes one single entry of the application data by its type and ide
 
 ## Opta firmware
 
-Upload an OptaLinker firmware and its version number to update the Arduino Opta devices over the air.
+Update the Arduino Opta devices over the air with an OptaLinker firmware (`.ota` file). Reserved to administrators.
+
+Each Opta downloads the firmware of its own "Firmware file URL" (`updateUrl`, set in its web configuration page),
+and reads the firmware version in the version file next to it (`.json` instead of `.ota`), 1 minute after boot then every hour.
+It installs the firmware if this version is higher than its own.
+
+| Firmware | Firmware URL to set on the Opta | Version file |
+| --- | --- | --- |
+| For all devices | `http://<server>:<port>/optafirmware.ota` | `/optafirmware.json` |
+| Test | `http://<server>:<port>/optafirmware-test.ota` | `/optafirmware-test.json` |
+
+### Firmware for all devices
+
+1. Type the firmware version in **Version** (form `10401` for 1.4.1) and validate.
+2. Choose the `.ota` file in **Upload a firmware**.
+
+The firmware and its version are served on `/optafirmware.ota` and `/optafirmware.json`, and the version is announced
+to all devices (MQTT `opta/distant/ota/version`) so that they check it now instead of waiting for the hourly check.
+The current firmware is kept until a new file is uploaded.
+
+### Test firmware
+
+Test a new firmware on one device before proposing it to all devices:
+
+1. Type the test firmware version in **Test version** and validate.
+2. Choose the `.ota` file in **Upload a test firmware**: it is served on `/optafirmware-test.ota` and `/optafirmware-test.json`.
+3. On the Opta to test only, set the firmware URL to `http://<server>:<port>/optafirmware-test.ota`.
+   It installs the test firmware (within an hour, or right after the upload if it is already set: devices are asked to check now).
+
+Then:
+
+* **Promote to all devices**: the test firmware becomes the firmware for all devices and is announced to all of them.
+* **Remove test firmware**: removes the test firmware.
+
+In both cases, set back the firmware URL of the test device to `/optafirmware.ota`.
+A device never goes back to a lower version by itself: to go back after a bad test, propose a higher version.
+
+Reading the version file needs OptaLinker 1.4.1 or later. Older devices only use the version announced by MQTT.
+
+When commands are disabled (see Application above), nothing is announced to the devices.
 
 ## Orphans
 

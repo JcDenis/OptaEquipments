@@ -925,12 +925,24 @@
             "503347ecac974f61",
             "07f0ee724dbe2db8",
             "2fdf6a9ba5514acd",
-            "3a5011bc85861dc7"
+            "3a5011bc85861dc7",
+            "463e23e26b857c1e",
+            "60e2f8bc3388d932",
+            "fb31666202825735",
+            "d4cf4b160bee49c7",
+            "036c65a8091b8bc2",
+            "5e2cb56018f78bb9",
+            "46ff68126c84b9be",
+            "8097b2ec50570450",
+            "22c197c34c717100",
+            "eecf42fa79d38993",
+            "4c6773a7b8210d39",
+            "8060594d7a8490b2"
         ],
         "x": 104,
         "y": 1459,
         "w": 1142,
-        "h": 202
+        "h": 442
     },
     {
         "id": "43bcc4020c29e03d",
@@ -2729,7 +2741,7 @@
             "6fe4fe933a866620"
         ],
         "x": 104,
-        "y": 1699,
+        "y": 1939,
         "w": 792,
         "h": 262
     },
@@ -3469,12 +3481,16 @@
             "ad00c0bf6ff55efe",
             "668f8c2606240642",
             "94ba0fd87c23ff38",
-            "cf21433f7f25224a"
+            "cf21433f7f25224a",
+            "acb2a9d02af74c55",
+            "00ceefed0b803e41",
+            "3099d15f15c67813",
+            "79d43848301c23fb"
         ],
         "x": 94,
         "y": 5079,
         "w": 892,
-        "h": 482
+        "h": 602
     },
     {
         "id": "8cc9a474d6cd27ec",
@@ -7873,7 +7889,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "64e28c88b4c7b710",
         "name": "data",
-        "func": "// Get HTTP response for opta ota firmware response\n\n// Stored firmware can be a Buffer (memory cache) or a serialized Buffer {type:'Buffer',data:[...]} (file context after restart)\nconst stored = global.get('opta.buffer', 'file');\nlet firmware = null;\nif (Buffer.isBuffer(stored)) {\n    firmware = stored;\n} else if (stored && stored.type === 'Buffer' && Array.isArray(stored.data)) {\n    firmware = Buffer.from(stored.data);\n} else if (Array.isArray(stored)) {\n    firmware = Buffer.from(stored);\n}\n\nif ((global.get('opta.version', 'file') || 0) > 0\n    && firmware !== null\n    && firmware.length > 0\n) {\n    // Payload MUST be a Buffer, otherwise http response node sends it as JSON text\n    msg.payload = firmware;\n\n    msg.headers = {\n        'Accept-Ranges':'bytes',\n        'Content-Type':'application/octet-stream',\n        'Content-Length':firmware.length,\n        'Connection':'close',\n        'Content-Disposition':'attachment; filename=\"' + global.get('opta.version', 'file') + '.ota\"'\n    };\n\n    return [msg, null];\n}\n\nreturn [null, msg];",
+        "func": "// Get HTTP response for opta ota  firmware\n\n// Stored firmware can be a Buffer (memory cache) or a serialized Buffer {type:'Buffer',data:[...]} (file context after restart)\nconst toBuffer = (stored) => {\n    if (Buffer.isBuffer(stored)) {\n        return stored;\n    } else if (stored && stored.type === 'Buffer' && Array.isArray(stored.data)) {\n        return Buffer.from(stored.data);\n    } else if (Array.isArray(stored)) {\n        return Buffer.from(stored);\n    }\n\n    return null;\n};\n\nconst version = Number(global.get('opta.version', 'file') || 0);\nconst firmware = toBuffer(global.get('opta.buffer', 'file'));\n\nif (version > 0\n    && firmware !== null\n    && firmware.length > 0\n) {\n    // Payload MUST be a Buffer, otherwise http response node sends it as JSON text\n    msg.payload = firmware;\n\n    msg.headers = {\n        'Accept-Ranges':'bytes',\n        'Content-Type':'application/octet-stream',\n        'Content-Length':firmware.length,\n        'Connection':'close',\n        'Content-Disposition':'attachment; filename=\"' + version + '.ota\"'\n    };\n\n    return [msg, null];\n}\n\nreturn [null, msg];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -7909,7 +7925,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "64e28c88b4c7b710",
         "name": "data",
-        "func": "// Get HTTP response for opta ota version\n\nif ((global.get('opta.version', 'file') || 0) > 0) {\n    msg.payload = JSON.stringify({\n        'version': global.get('opta.version', 'file'),\n        'uri': '/optafirmware.ota'\n    });\n    msg.headers = {\n        'Content-Type': 'application/json',\n        'Content-Length': msg.payload.length,\n        'Connection': 'close'\n    };\n\n    return [msg, null];\n}\n\nreturn [null, msg];",
+        "func": "// Get HTTP response for opta ota  version (read by OptaLinker next to the firmware file)\n\nif ((global.get('opta.version', 'file') || 0) > 0) {\n    msg.payload = JSON.stringify({\n        'version': Number(global.get('opta.version', 'file')),\n        'uri': '/optafirmware.ota'\n    });\n    msg.headers = {\n        'Content-Type': 'application/json',\n        'Content-Length': msg.payload.length,\n        'Connection': 'close'\n    };\n\n    return [msg, null];\n}\n\nreturn [null, msg];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -7918,6 +7934,92 @@
         "libs": [],
         "x": 750,
         "y": 5520,
+        "wires": [
+            [
+                "37ef0dacd1f0e952"
+            ],
+            [
+                "6eaf225aac0649db"
+            ]
+        ]
+    },
+    {
+        "id": "acb2a9d02af74c55",
+        "type": "http in",
+        "z": "f6f2187d.f17ca8",
+        "g": "64e28c88b4c7b710",
+        "name": "opta ota test",
+        "url": "/optafirmware-test.ota",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 190,
+        "y": 5580,
+        "wires": [
+            [
+                "00ceefed0b803e41"
+            ]
+        ]
+    },
+    {
+        "id": "00ceefed0b803e41",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "64e28c88b4c7b710",
+        "name": "data",
+        "func": "// Get HTTP response for opta ota test firmware\n\n// Stored firmware can be a Buffer (memory cache) or a serialized Buffer {type:'Buffer',data:[...]} (file context after restart)\nconst toBuffer = (stored) => {\n    if (Buffer.isBuffer(stored)) {\n        return stored;\n    } else if (stored && stored.type === 'Buffer' && Array.isArray(stored.data)) {\n        return Buffer.from(stored.data);\n    } else if (Array.isArray(stored)) {\n        return Buffer.from(stored);\n    }\n\n    return null;\n};\n\nconst version = Number(global.get('optatest.version', 'file') || 0);\nconst firmware = toBuffer(global.get('optatest.buffer', 'file'));\n\nif (version > 0\n    && firmware !== null\n    && firmware.length > 0\n) {\n    // Payload MUST be a Buffer, otherwise http response node sends it as JSON text\n    msg.payload = firmware;\n\n    msg.headers = {\n        'Accept-Ranges':'bytes',\n        'Content-Type':'application/octet-stream',\n        'Content-Length':firmware.length,\n        'Connection':'close',\n        'Content-Disposition':'attachment; filename=\"' + version + '.ota\"'\n    };\n\n    return [msg, null];\n}\n\nreturn [null, msg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 750,
+        "y": 5580,
+        "wires": [
+            [
+                "37ef0dacd1f0e952"
+            ],
+            [
+                "6eaf225aac0649db"
+            ]
+        ]
+    },
+    {
+        "id": "3099d15f15c67813",
+        "type": "http in",
+        "z": "f6f2187d.f17ca8",
+        "g": "64e28c88b4c7b710",
+        "name": "opta version test",
+        "url": "/optafirmware-test.json",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 200,
+        "y": 5640,
+        "wires": [
+            [
+                "79d43848301c23fb"
+            ]
+        ]
+    },
+    {
+        "id": "79d43848301c23fb",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "64e28c88b4c7b710",
+        "name": "data",
+        "func": "// Get HTTP response for opta ota test version (read by OptaLinker next to the firmware file)\n\nif ((global.get('optatest.version', 'file') || 0) > 0) {\n    msg.payload = JSON.stringify({\n        'version': Number(global.get('optatest.version', 'file')),\n        'uri': '/optafirmware-test.ota'\n    });\n    msg.headers = {\n        'Content-Type': 'application/json',\n        'Content-Length': msg.payload.length,\n        'Connection': 'close'\n    };\n\n    return [msg, null];\n}\n\nreturn [null, msg];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 750,
+        "y": 5640,
         "wires": [
             [
                 "37ef0dacd1f0e952"
@@ -42217,7 +42319,8 @@
         "wires": [
             [
                 "ab47a91101bee735",
-                "8231842dd80b938e"
+                "8231842dd80b938e",
+                "eecf42fa79d38993"
             ]
         ]
     },
@@ -42799,6 +42902,321 @@
                 "80e11615d0347342"
             ]
         ]
+    },
+    {
+        "id": "463e23e26b857c1e",
+        "type": "ui-text-input",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "group": "dc73b5e0cedbb3eb",
+        "name": "system - ota - test - version",
+        "label": "Test version",
+        "order": 3,
+        "width": "2",
+        "height": "1",
+        "topic": "topic",
+        "topicType": "msg",
+        "mode": "text",
+        "tooltip": "Sous la form 10101",
+        "delay": 300,
+        "passthru": false,
+        "sendOnDelay": false,
+        "sendOnBlur": true,
+        "sendOnEnter": true,
+        "className": "",
+        "clearable": false,
+        "sendOnClear": false,
+        "icon": "",
+        "iconPosition": "left",
+        "iconInnerPosition": "inside",
+        "x": 480,
+        "y": 1700,
+        "wires": [
+            [
+                "60e2f8bc3388d932"
+            ]
+        ]
+    },
+    {
+        "id": "60e2f8bc3388d932",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "test version",
+        "func": "// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level)) {\n\n    return;\n}\n\nconst version = Number(msg.payload);\n\n// Pending test version of this user, used by next test firmware upload\nflow.set('form_test_version[\"' + msg.hmi.id + '\"]', version > 0 ? version : 0);\n\nreturn;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 750,
+        "y": 1700,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "fb31666202825735",
+        "type": "ui-file-input",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "group": "dc73b5e0cedbb3eb",
+        "name": "system - ota - test - file",
+        "order": 4,
+        "width": "4",
+        "height": "1",
+        "topic": "topic",
+        "topicType": "msg",
+        "label": "Upload a test firmware",
+        "icon": "",
+        "allowMultiple": false,
+        "accept": ".ota",
+        "className": "",
+        "x": 470,
+        "y": 1760,
+        "wires": [
+            [
+                "d4cf4b160bee49c7"
+            ]
+        ]
+    },
+    {
+        "id": "d4cf4b160bee49c7",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "test upload",
+        "func": "// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level) || msg.payload === '') {\n\n    return;\n}\n\nconst version = Number(flow.get('form_test_version[\"' + msg.hmi.id + '\"]') || 0);\nif (version < 1) {\n    // UI notice\n    msg.notice = 'Set the test version (form 10401) before uploading the test firmware';\n    msg = await node.linkcall('ui - notice', msg);\n\n    // Clear file input\n    return [ msg, null ];\n}\n\nglobal.set('optatest', {\n    'version': version,\n    'buffer': msg.payload\n}, 'file');\n\nflow.set('form_test_version[\"' + msg.hmi.id + '\"]', 0);\n\n// UI notice\nmsg.notice = 'Test firmware ' + version + ' available on /optafirmware-test.ota';\nmsg = await node.linkcall('ui - notice', msg);\n\n// Ask devices to check their firmware version now (test device reads /optafirmware-test.json)\nconst current = Number(global.get('opta.version', 'file') || 0);\n\nreturn [ msg, current > 0 ? { 'topic': '', 'payload': current } : null ];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 750,
+        "y": 1760,
+        "wires": [
+            [
+                "036c65a8091b8bc2"
+            ],
+            [
+                "4c6773a7b8210d39"
+            ]
+        ]
+    },
+    {
+        "id": "036c65a8091b8bc2",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "data",
+        "func": "msg.topic = '';\nmsg.payload = '';\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1050,
+        "y": 1760,
+        "wires": [
+            [
+                "fb31666202825735"
+            ]
+        ]
+    },
+    {
+        "id": "5e2cb56018f78bb9",
+        "type": "ui-button",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "group": "dc73b5e0cedbb3eb",
+        "name": "system - ota - test - promote",
+        "label": "Promote to all devices",
+        "order": 5,
+        "width": "3",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 480,
+        "y": 1820,
+        "wires": [
+            [
+                "46ff68126c84b9be"
+            ]
+        ]
+    },
+    {
+        "id": "46ff68126c84b9be",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "test promote",
+        "func": "// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level)) {\n\n    return;\n}\n\n// Test firmware: global optatest = { version, buffer }, served on /optafirmware-test.ota and /optafirmware-test.json\nconst test = global.get('optatest', 'file') || { };\nconst isTest = Number(test.version) > 0 && !!test.buffer;\n\nif (!isTest) {\n    // UI notice\n    msg.notice = 'No test firmware to promote';\n    msg = await node.linkcall('ui - notice', msg);\n\n    return;\n}\n\n// Test firmware becomes the firmware of all devices\nglobal.set('opta', {\n    'version': Number(test.version),\n    'buffer': test.buffer\n}, 'file');\nglobal.set('optatest', { 'version': 0, 'buffer': '' }, 'file');\n\n// UI notice\nmsg.notice = 'Firmware ' + test.version + ' proposed to all devices, set back the test device firmware URL to /optafirmware.ota';\nmsg = await node.linkcall('ui - notice', msg);\n\ndelete msg.hmi;\ndelete msg.dictionary;\n\nreturn [\n    { 'topic': '', 'payload': Number(test.version) },\n    { ...msg, 'topic': '', 'payload': Number(test.version) },\n    { ...msg, 'topic': '', 'payload': '' }\n];",
+        "outputs": 3,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 750,
+        "y": 1820,
+        "wires": [
+            [
+                "4c6773a7b8210d39"
+            ],
+            [
+                "67a829c8d69b7b01"
+            ],
+            [
+                "463e23e26b857c1e"
+            ]
+        ]
+    },
+    {
+        "id": "8097b2ec50570450",
+        "type": "ui-button",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "group": "dc73b5e0cedbb3eb",
+        "name": "system - ota - test - remove",
+        "label": "Remove test firmware",
+        "order": 6,
+        "width": "3",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "topic",
+        "topicType": "msg",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 480,
+        "y": 1880,
+        "wires": [
+            [
+                "22c197c34c717100"
+            ]
+        ]
+    },
+    {
+        "id": "22c197c34c717100",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "test remove",
+        "func": "// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level)) {\n\n    return;\n}\n\nglobal.set('optatest', { 'version': 0, 'buffer': '' }, 'file');\nflow.set('form_test_version[\"' + msg.hmi.id + '\"]', 0);\n\n// UI notice\nmsg.notice = 'Test firmware removed, set back the test device firmware URL to /optafirmware.ota';\nmsg = await node.linkcall('ui - notice', msg);\n\ndelete msg.hmi;\ndelete msg.dictionary;\n\nreturn { ...msg, 'topic': '', 'payload': '' };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 750,
+        "y": 1880,
+        "wires": [
+            [
+                "463e23e26b857c1e"
+            ]
+        ]
+    },
+    {
+        "id": "eecf42fa79d38993",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "test data",
+        "func": "// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Test firmware: global optatest = { version, buffer }, served on /optafirmware-test.ota and /optafirmware-test.json\nconst test = global.get('optatest', 'file') || { };\nconst isTest = Number(test.version) > 0 && !!test.buffer;\n\nflow.set('form_test_version[\"' + msg.hmi.id + '\"]', 0);\n\ndelete msg.hmi;\ndelete msg.dictionary;\n\nreturn [\n    { ...msg, 'topic': '', 'payload': isTest ? Number(test.version) : '' },\n    { ...msg, 'topic': '', 'payload': '' }\n];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 310,
+        "y": 1660,
+        "wires": [
+            [
+                "463e23e26b857c1e"
+            ],
+            [
+                "fb31666202825735"
+            ]
+        ]
+    },
+    {
+        "id": "4c6773a7b8210d39",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "commands",
+        "func": "// Commands to devices can be disabled (System > Application, or OPTA_COMMANDS=false)\nif (env.get('OPTA_COMMANDS') === 'false' || global.get('kernel.app.commands') === false) {\n    node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'commands disabled' });\n\n    return;\n}\n\nnode.status({ });\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 890,
+        "y": 1820,
+        "wires": [
+            [
+                "8060594d7a8490b2"
+            ]
+        ]
+    },
+    {
+        "id": "8060594d7a8490b2",
+        "type": "mqtt out",
+        "z": "44465f18e06bb58d",
+        "g": "7c224f2f2afc76d3",
+        "name": "firmware version - check",
+        "topic": "opta/distant/ota/version",
+        "qos": "0",
+        "retain": "true",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "f516c1341f0f634c",
+        "x": 1090,
+        "y": 1820,
+        "wires": []
     },
     {
         "id": "1c423cb24f5a5aed",
@@ -43450,7 +43868,7 @@
         "z": "44465f18e06bb58d",
         "g": "7c224f2f2afc76d3",
         "name": "data",
-        "func": "flow.set('form_version', 0);\n\nmsg.topic = '';\nmsg.payload = 0;\n\nconst opta_version = Number(global.get('opta.version', 'file') || 0);\n\nif (opta_version > 0) {\n    msg.payload = opta_version;\n}\nelse {\n    global.set('opta.version', 0, 'file');\n}\n\nreturn msg;",
+        "func": "// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\nflow.set('form_version[\"' + msg.hmi.id + '\"]', 0);\n\nmsg.topic = '';\nmsg.payload = 0;\n\nconst opta_version = Number(global.get('opta.version', 'file') || 0);\n\nif (opta_version > 0) {\n    msg.payload = opta_version;\n}\n\ndelete msg.hmi;\ndelete msg.dictionary;\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -43492,8 +43910,8 @@
         "z": "44465f18e06bb58d",
         "g": "7c224f2f2afc76d3",
         "name": "data",
-        "func": "\n// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level) || msg.payload === '') {\n\n    return;\n}\n\nglobal.set('opta', {\n    'version': Number(flow.get('form_version') || 0),\n    'buffer': msg.payload\n}, 'file');\n\nreturn msg;",
-        "outputs": 1,
+        "func": "\n// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level) || msg.payload === '') {\n\n    return;\n}\n\nconst opta_version = Number(flow.get('form_version[\"' + msg.hmi.id + '\"]') || 0);\nif (opta_version < 1) {\n    // UI notice\n    msg.notice = 'Set the firmware version (form 10401) before uploading the firmware';\n    msg = await node.linkcall('ui - notice', msg);\n\n    // Clear file input\n    return [ msg, null ];\n}\n\nglobal.set('opta', {\n    'version': opta_version,\n    'buffer': msg.payload\n}, 'file');\n\nflow.set('form_version[\"' + msg.hmi.id + '\"]', 0);\n\n// UI notice\nmsg.notice = 'Firmware ' + opta_version + ' proposed to all devices';\nmsg = await node.linkcall('ui - notice', msg);\n\n// Clear file input and announce version to all devices\nreturn [ msg, msg ];",
+        "outputs": 2,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -43503,7 +43921,9 @@
         "y": 1560,
         "wires": [
             [
-                "8231842dd80b938e",
+                "8231842dd80b938e"
+            ],
+            [
                 "2fdf6a9ba5514acd"
             ]
         ]
@@ -43514,7 +43934,7 @@
         "z": "44465f18e06bb58d",
         "g": "7c224f2f2afc76d3",
         "name": "data",
-        "func": "\n// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level)) {\n\n    return;\n}\n\nconst opta_version = Number(msg.payload);\n\nmsg.payload = '';\nmsg.class = '';\nmsg.enabled = true;\n\nif (opta_version < 1) {\n\n    return [ null, msg ];\n}\n\nflow.set('form_version', opta_version);\n\nglobal.set('opta.version', {\n    'verion': 0,\n    'buffer': ''\n}, 'file');\n\nmsg.payload = 0;\n\ndelete msg.hmi;\ndelete msg.dictionary;\n\nreturn [ msg, null ];",
+        "func": "// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Check user right\nif (![ 'admin' ].includes(msg.hmi.level)) {\n\n    return;\n}\n\nconst opta_version = Number(msg.payload);\n\n// Pending version of this user, used by next firmware upload (current firmware is kept until upload)\nflow.set('form_version[\"' + msg.hmi.id + '\"]', opta_version > 0 ? opta_version : 0);\n\nmsg.payload = '';\nmsg.class = '';\nmsg.enabled = true;\n\ndelete msg.hmi;\ndelete msg.dictionary;\n\n// Clear file input\nreturn [ null, msg ];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -43620,7 +44040,7 @@
             "f115ea35c799ae8a"
         ],
         "x": 145,
-        "y": 1800,
+        "y": 2040,
         "wires": [
             [
                 "31bfab192e2ed76c"
@@ -43641,7 +44061,7 @@
         "finalize": "",
         "libs": [],
         "x": 270,
-        "y": 1800,
+        "y": 2040,
         "wires": [
             [
                 "5b5e9a2220b1b062"
@@ -43710,7 +44130,7 @@
         "action": "replace",
         "className": "",
         "x": 500,
-        "y": 1740,
+        "y": 1980,
         "wires": [
             [
                 "4e2673a49fda749b"
@@ -43773,7 +44193,7 @@
         "action": "replace",
         "className": "",
         "x": 500,
-        "y": 1800,
+        "y": 2040,
         "wires": [
             [
                 "4e2673a49fda749b"
@@ -43813,7 +44233,7 @@
         "pointerupPayload": "",
         "pointerupPayloadType": "str",
         "x": 490,
-        "y": 1860,
+        "y": 2100,
         "wires": [
             [
                 "3524ea127575a179"
@@ -43834,7 +44254,7 @@
         "finalize": "",
         "libs": [],
         "x": 730,
-        "y": 1800,
+        "y": 2040,
         "wires": [
             [
                 "7d204be423155f87"
@@ -43858,7 +44278,7 @@
         "finalize": "",
         "libs": [],
         "x": 730,
-        "y": 1860,
+        "y": 2100,
         "wires": [
             [
                 "7d204be423155f87"
@@ -43879,7 +44299,7 @@
             "e60e4ab7617738c3"
         ],
         "x": 855,
-        "y": 1800,
+        "y": 2040,
         "wires": []
     },
     {
@@ -43893,7 +44313,7 @@
             "505480cb0e3079f8"
         ],
         "x": 855,
-        "y": 1860,
+        "y": 2100,
         "wires": []
     },
     {
@@ -43904,7 +44324,7 @@
         "name": "system - orphan - list",
         "links": [],
         "x": 145,
-        "y": 1920,
+        "y": 2160,
         "wires": [
             [
                 "9fc7fa689859e74b"
@@ -43925,7 +44345,7 @@
         "finalize": "",
         "libs": [],
         "x": 270,
-        "y": 1920,
+        "y": 2160,
         "wires": [
             [
                 "6fe4fe933a866620"
@@ -43941,7 +44361,7 @@
         "mode": "return",
         "links": [],
         "x": 395,
-        "y": 1920,
+        "y": 2160,
         "wires": []
     }
 ]
