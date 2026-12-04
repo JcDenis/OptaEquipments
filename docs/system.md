@@ -44,7 +44,7 @@ It installs the firmware if this version is higher than its own.
 
 The firmware and its version are served on `/optafirmware.ota` and `/optafirmware.json`, and the version is announced
 to all devices (MQTT `opta/distant/ota/version`) so that they check it now instead of waiting for the hourly check.
-The current firmware is kept until a new file is uploaded.
+The current firmware is kept until a new file is uploaded. To replace the file of the current version, upload it again without changing the version.
 
 ### Test firmware
 
@@ -52,6 +52,8 @@ Test a new firmware on one device before proposing it to all devices:
 
 1. Type the test firmware version in **Test version** and validate.
 2. Choose the `.ota` file in **Upload a test firmware**: it is served on `/optafirmware-test.ota` and `/optafirmware-test.json`.
+   To replace the test file with the same version, upload it again without changing the version.
+   The notice shows the version and the size of the stored file.
 3. On the Opta to test only, set the firmware URL to `http://<server>:<port>/optafirmware-test.ota`.
    It installs the test firmware (within an hour, or right after the upload if it is already set: devices are asked to check now).
 

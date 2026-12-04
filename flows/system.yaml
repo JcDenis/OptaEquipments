@@ -872,8 +872,11 @@
     }
 
 
+    // Version typed by this user, or the version already shown in the field
+    (current test version) to replace its file
+
     const version = Number(flow.get('form_test_version["' + msg.hmi.id + '"]')
-    || 0);
+    || global.get('optatest.version', 'file') || 0);
 
     if (version < 1) {
         // UI notice
@@ -896,8 +899,9 @@
 
     // UI notice
 
-    msg.notice = 'Test firmware ' + version + ' available on
-    /optafirmware-test.ota';
+    msg.notice = 'Test firmware ' + version + ' (' + ((msg.payload &&
+    (msg.payload.length || msg.payload.byteLength)) || '?') + ' bytes) available
+    on /optafirmware-test.ota';
 
     msg = await node.linkcall('ui - notice', msg);
 
@@ -2159,8 +2163,11 @@
     }
 
 
+    // Version typed by this user, or the version already shown in the field
+    (current firmware version) to replace its file
+
     const opta_version = Number(flow.get('form_version["' + msg.hmi.id + '"]')
-    || 0);
+    || global.get('opta.version', 'file') || 0);
 
     if (opta_version < 1) {
         // UI notice
@@ -2183,7 +2190,9 @@
 
     // UI notice
 
-    msg.notice = 'Firmware ' + opta_version + ' proposed to all devices';
+    msg.notice = 'Firmware ' + opta_version + ' (' + ((msg.payload &&
+    (msg.payload.length || msg.payload.byteLength)) || '?') + ' bytes) proposed
+    to all devices';
 
     msg = await node.linkcall('ui - notice', msg);
 
