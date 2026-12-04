@@ -72,6 +72,10 @@ Reading the version file needs OptaLinker 1.4.1 or later. Older devices only use
 
 When commands are disabled (see Application above), nothing is announced to the devices.
 
+## GMAO
+
+Address, API key and daily send hour of the link with the maintenance management software, acceptance of the counter resets asked by the GMAO, connection test, manual send and state of the link. See [GMAO link](gmao.md).
+
 ## Orphans
 
 Lists the data left behind by deleted items (component of an unknown equipment, setting of an unknown line, counter of an unknown family…) and cleans them, one by one or all at once.
