@@ -2467,11 +2467,11 @@
   type: inject
   z: 135b7308617dad08
   g: 13b89ff228831775
-  name: 10 s
+  name: 30 s
   props:
     - p: topic
       vt: str
-  repeat: '10'
+  repeat: '30'
   crontab: ''
   once: true
   onceDelay: '5'
@@ -2485,66 +2485,37 @@
   z: 135b7308617dad08
   g: 13b89ff228831775
   name: rci
-  func: >
-    // Linx CIJ printers polling over RCI (Linx RCI Reference Manual MP65969-9,
-    TCP 29043)
-
+  func: |
+    // Linx CIJ printers polling over RCI (Linx RCI Reference Manual MP65969-9, TCP 29043)
     //
-
     // Linx printers are the equipments of the family kernel.app.linxfamily
-
     // having an IP address in kernel.linx[equipment].
-
     // Each Linx is the device "linx|<equipment>", components are linked to it
-
     // on any terminal (0 is advised) with these converts:
-
     //   heat            <- jet running
-
     //   run             <- printing enabled (printing or waiting for trigger)
-
     //   cycle           <- 1 when prints occurred since last poll, else 0
-
     //   cyclemeter      <- current message print count
-
     //   cyclemetertotal <- total print count
-
     //   runmetertotal   <- jet running hours
-
     //   servicemeter    <- hours left before service
-
     //
-
     // Inputs:
-
     //   msg.topic = 'tick'  : poll cycle (inject)
-
     //   msg.linxRx = true   : bytes received from "tcp request" (msg.equipment)
-
     // Outputs:
-
     //   1 : to "tcp request"
-
     //   2 : kernel messages (watchdog and states)
 
-
     const ESC = 0x1B, STX = 0x02, ETX = 0x03, ACK = 0x06, NAK = 0x15;
-
     const PORT = 29043;
-
     const TIMEOUT = 3000;     // ms without reply => offline
-
-    const SLOW = 6;           // slow requests every SLOW cycles
-
+    const SLOW = 2;           // slow requests every SLOW cycles (poll every 30 s)
+    const RETRY = 60000;      // ms, an offline printer is polled again at most at this rate
     const REFRESH = 60000;    // ms, states are resent at least at this rate
 
-
-    const JET_STATES = ['Jet en marche', 'Démarrage du jet', 'Arrêt du jet',
-    'Jet arrêté', 'Défaut jet'];
-
-    const PRINT_STATES = ['Impression', 'Indéfini', 'Repos', 'Génération',
-    'Attente', 'Dernière impression', 'Impression'];
-
+    const JET_STATES = ['Jet en marche', 'Démarrage du jet', 'Arrêt du jet', 'Jet arrêté', 'Défaut jet'];
+    const PRINT_STATES = ['Impression', 'Indéfini', 'Repos', 'Génération', 'Attente', 'Dernière impression', 'Impression'];
     const P_STATUS = {
         0: 'Aucun défaut', 1: 'Print Head Temperature', 2: 'EHT Trip', 3: 'Phase Failure', 4: 'Time of Flight',
         5: '300V Power Supply / Modulation Amplifier Trip', 6: 'Hardware Safety Trip', 7: 'Ink Tank/System Empty',
@@ -2556,7 +2527,6 @@
         35: 'Unable to Fill Solvent Buffer Tank', 36: 'Printhead Fault', 37: 'Valve Drive 3 Failure', 38: 'Valve Drive 4 Failure',
         39: 'Valve Overdrive 1 and 2', 40: 'Valve Overdrive 3 and 4', 41: 'Alarm Overdrive', 255: 'Other Fault'
     };
-
     const WARNINGS = {
         0: '3.20 No Time of Flight', 1: '3.01 Shutdown Incomplete', 2: '3.05 Over Speed (Print Trigger)', 3: '3.03 Ink Low',
         4: '3.04 Solvent Low', 5: '3.29 Over Speed (No Remote Data)', 6: '3.35 Printer Requires Scheduled Maintenance',
@@ -2566,13 +2536,11 @@
         17: '3.02 Memory Corrupt', 18: 'No Message in Memory', 20: '3.30 Remote Error', 22: '4.28 Corrupt Program Data',
         27: 'Print Go After Schedule End'
     };
-
     const EXT_WARNINGS = {
         0: '3.13 Cover Override Active', 1: '3.14 Power Override Active', 2: '3.16 Gutter Override Active',
         3: '3.17 Gate Array Test Mode Active', 4: '3.19 Valid UNIC Chip Not Found', 5: '3.31 Message Memory Full',
         6: '3.30 Message Name Exists', 7: '3.35 Service Due Within 1 Month', 8: '2.15 Service Overdue by 3 Months'
     };
-
     const ENH_WARNINGS_1 = {
         0: '3.24 Restart In Progress', 1: '3.41 Service Module Removed', 2: '3.42 Service Module Requires Commissioning',
         3: '3.75 Solvent Tank Needs Commissioning', 4: '3.45 Service Module Replacement Due Within One Month',
@@ -2585,7 +2553,6 @@
         26: '3.79 Invalid Ink Cartridge', 27: '3.80 Invalid Solvent Cartridge', 28: '3.81 Ink Cartridge Expired',
         29: '3.82 Solvent Cartridge Expired'
     };
-
     const ENH_WARNINGS_2 = {
         0: '3.83 Wrong Ink Type', 1: '3.84 Wrong Solvent Type', 2: '3.85 Easi-Change Service Key Not Found',
         3: '3.86 Invalid Easi-Change Service Key', 4: '3.87 Easi-Change Service Key Already Used', 5: '3.89 Daylight Saving Time Started',
@@ -2598,9 +2565,7 @@
         24: '3.111 Line Rolling Back', 25: '3.112 Rollback Limit Reached or Exceeded', 26: '3.113 Unable to Fill Solvent Buffer tank'
     };
 
-
     // ---------------------------------------------------------------- frames
-
 
     function frame(cmd, data) {
         const body = [cmd].concat(data || []);
@@ -2620,9 +2585,7 @@
         return Buffer.from(out);
     }
 
-
     // Extract complete replies from a byte stream, return { frames, rest }
-
     function parse(bytes) {
         const frames = [];
         let i = 0, start = 0;
@@ -2674,14 +2637,9 @@
         return { frames: frames, rest: bytes.slice(start) };
     }
 
-
     const u32 = (b, o) => (b.length >= o + 4 ? b.readUInt32LE(o) : null);
-
     const u16 = (b, o) => (b.length >= o + 2 ? b.readUInt16LE(o) : null);
-
-    const str = (b, o, n) => b.slice(o, o +
-    n).toString('latin1').split('\0')[0].trim();
-
+    const str = (b, o, n) => b.slice(o, o + n).toString('latin1').split('\0')[0].trim();
     function bits(mask, table) {
         let list = [];
         for (let b = 0; b < 31; b++) {
@@ -2693,23 +2651,16 @@
         return list;
     }
 
-
     // ---------------------------------------------------------------- sessions
 
-
     let sessions = context.get('sessions') || { };
-
     context.set('sessions', sessions);
-
     let timers = context.get('timers') || { };
-
     context.set('timers', timers);
-
 
     function enqueue(s, cmd, data) {
         s.queue.push({ 'cmd': cmd, 'data': data || [] });
     }
-
 
     function decode(s, f) {
         const d = f.data;
@@ -2783,9 +2734,7 @@
         }
     }
 
-
     // Publish kernel messages of a finished cycle
-
     function publish(equipment, s) {
         const device = 'linx|' + equipment;
         const st = s.status;
@@ -2854,7 +2803,6 @@
         }
     }
 
-
     function sendNext(equipment) {
         let s = sessions[equipment];
         if (!s || s.pending !== null) {
@@ -2880,7 +2828,6 @@
         }, null]);
     }
 
-
     function onTimeout(equipment) {
         let s = sessions[equipment];
         if (!s) {
@@ -2891,9 +2838,11 @@
         s.rx = [];
         s.status.online = false;
         s.status.error = 'Pas de réponse de ' + s.host + ':' + PORT;
+        s.retry = Date.now() + RETRY;
+        // close the TCP connection, the next poll opens a new one (dead connection, printer restarted)
+        node.send([{ 'reset': s.host + ':' + PORT }, null]);
         sendNext(equipment);
     }
-
 
     function clear(equipment) {
         clearTimeout(timers[equipment]);
@@ -2906,9 +2855,7 @@
         }
     }
 
-
     // ---------------------------------------------------------------- reply
-
 
     if (msg.linxRx === true) {
         const equipment = msg.equipment;
@@ -2938,21 +2885,14 @@
         return;
     }
 
-
     // ---------------------------------------------------------------- poll
 
-
     const family = global.get('kernel.app.linxfamily') || '';
-
     const families = global.get('kernel.families') || { };
-
     const ips = global.get('kernel.linx') || { };
 
-
     // Linx printers to poll
-
     let targets = { };
-
     if (family !== '') {
         for (const equipment in ips) {
             if (families[equipment] === family && /^(\d{1,3}\.){3}\d{1,3}$/.test(ips[equipment])) {
@@ -2961,15 +2901,12 @@
         }
     }
 
-
     // Removed or moved printers
-
     for (const equipment in sessions) {
         if (targets[equipment] !== sessions[equipment].host) {
             clear(equipment);
         }
     }
-
 
     for (const equipment in targets) {
         if (!sessions[equipment]) {
@@ -2991,6 +2928,11 @@
             continue;
         }
 
+        // offline printer, wait before polling it again
+        if (!s.status.online && typeof s.retry === 'number' && Date.now() < s.retry) {
+            continue;
+        }
+
         s.open = true;
         s.cycle++;
         enqueue(s, 0x14);                        // jet, print, warnings
@@ -3007,10 +2949,7 @@
         sendNext(equipment);
     }
 
-
-    node.status({ 'fill': 'blue', 'shape': 'ring', 'text':
-    Object.keys(targets).length + ' Linx' });
-
+    node.status({ 'fill': 'blue', 'shape': 'ring', 'text': Object.keys(targets).length + ' Linx' });
 
     return;
   outputs: 2

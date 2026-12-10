@@ -2,7 +2,7 @@
 
 [← Back to contents](README.md)
 
-Linx continuous inkjet printers (5900, 7900, 8800, 8900 series, CJ400, Linx 10) can be read over the network with the Linx Remote Communications Interface (RCI), on TCP port 29043. The application polls each printer every 10 seconds.
+Linx continuous inkjet printers (5900, 7900, 8800, 8900 series, CJ400, Linx 10) can be read over the network with the Linx Remote Communications Interface (RCI), on TCP port 29043. The application polls each printer every 30 seconds; a printer that does not answer is polled again after one minute, on a new connection.
 
 ## On the printer
 
