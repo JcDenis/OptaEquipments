@@ -2048,7 +2048,12 @@
     }
 
     // components states
-    else if (msg.kernel.component !== 'cycle' || msg.kernel.value > 0) {
+    // cycle: store only rising edge (0 to 1), the same state can be received several times
+    // (Opta publishes a changed input twice, periodic inputs publish, MQTT loop),
+    // except Linx printers that send 1 on each poll with prints
+    else if (msg.kernel.component !== 'cycle'
+        || (Number(msg.kernel.value) > 0 && (msg.kernel.model === 'linx' || !(Number(msg.kernel.previous) > 0)))
+    ) {
         msg.measurement = msg.kernel.equipment;
         msg.payload = [ { [msg.kernel.component]: msg.kernel.value } ];
 
@@ -2523,6 +2528,8 @@
         if (typeof msg.kernel.delete === 'boolean' && msg.kernel.delete === true) {
             delete kernel[msg.kernel.type ][msg.kernel.entity];
         } else if (typeof kernel[msg.kernel.type] === 'object') {
+            // keep previous value: a cycle is stored on rising edge only (see db message)
+            msg.kernel.previous = kernel[msg.kernel.type][msg.kernel.entity];
             kernel[msg.kernel.type][msg.kernel.entity] = msg.kernel.value;
 
             delete msg.kernel.model;
