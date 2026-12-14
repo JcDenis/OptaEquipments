@@ -53,6 +53,11 @@ services:
       DOCKER_INFLUXDB_INIT_BUCKET: state
       DOCKER_INFLUXDB_INIT_RETENTION: 700d
       DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${OPTA_SECRET}
+      # Data paths given explicitly (default values): the image start script uses them as is,
+      # without parsing its config file, so an existing database is always found
+      # and never initialized again because of DOCKER_INFLUXDB_INIT_MODE (see influxdata-docker#876).
+      INFLUXD_BOLT_PATH: /var/lib/influxdb2/influxd.bolt
+      INFLUXD_ENGINE_PATH: /var/lib/influxdb2/engine
     ports:
       - 8086:8086
     networks:
