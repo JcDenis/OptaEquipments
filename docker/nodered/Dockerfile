@@ -1,7 +1,7 @@
 # OptaEquipments application image: Node-RED with flows, settings and packages built in.
 # Build from the repository root:
 #   docker build -f docker/nodered/Dockerfile -t optaequipments .
-FROM nodered/node-red:5.0.9
+FROM nodered/node-red:5.0.10-24
 
 USER root
 RUN mkdir -p /app /data && chown node-red:node-red /app /data
