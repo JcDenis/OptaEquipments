@@ -15,3 +15,16 @@ updates:
     schedule:
       # Check for updates to Docker images (docker-compose.yaml) every week
       interval: "weekly"
+    ignore:
+      # InfluxDB version is pinned on purpose: an update once made InfluxDB crash at startup.
+      # Update it by hand, after a backup and a test on the development compose.
+      - dependency-name: "influxdb"
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/docker/nodered"
+      - "/docker/nodered-dev"
+      - "/docker/mosquitto"
+    schedule:
+      # Check for updates to base images of OptaEquipments images (Dockerfile) every week
+      interval: "weekly"
