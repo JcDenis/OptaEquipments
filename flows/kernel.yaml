@@ -279,6 +279,7 @@
     - 306b2fee3a4b886d
     - 80538c5af3c6a70b
     - 37ef0dacd1f0e952
+    - 33b30424cce94e3e
     - 359336bc8ac8947e
     - d5cec84ece588ffc
     - 51fd87fb2d0f8249
@@ -1805,6 +1806,15 @@
   x: 910
   'y': 5240
   wires: []
+- id: 33b30424cce94e3e
+  type: http response
+  z: f6f2187d.f17ca8
+  g: 64e28c88b4c7b710
+  name: ota
+  statusCode: ''
+  headers: {}
+  x: 910
+  'y': 5520
 - id: 359336bc8ac8947e
   type: base64
   z: f6f2187d.f17ca8
@@ -4728,16 +4738,43 @@
         && firmware !== null
         && firmware.length > 0
     ) {
+        const total = firmware.length;
+        let start = 0;
+        let end = total - 1;
+
+        // Range request (OptaLinker resumes an interrupted download): "bytes=<start>-" or "bytes=<start>-<end>"
+        const range = String(msg.req?.headers?.range || '').match(/^bytes=(\d+)-(\d*)$/);
+        if (range !== null) {
+            start = Number(range[1]);
+            if (range[2] !== '') {
+                end = Math.min(Number(range[2]), total - 1);
+            }
+            if (start >= total || start > end) {
+                msg.statusCode = 416;
+                msg.payload = Buffer.alloc(0);
+                msg.headers = {
+                    'Content-Range': 'bytes */' + total,
+                    'Connection': 'close'
+                };
+
+                return [msg, null];
+            }
+        }
+
         // Payload MUST be a Buffer, otherwise http response node sends it as JSON text
-        msg.payload = firmware;
+        msg.payload = range === null ? firmware : firmware.subarray(start, end + 1);
+        msg.statusCode = range === null ? 200 : 206;
 
         msg.headers = {
             'Accept-Ranges':'bytes',
             'Content-Type':'application/octet-stream',
-            'Content-Length':firmware.length,
+            'Content-Length':msg.payload.length,
             'Connection':'close',
             'Content-Disposition':'attachment; filename="' + version + '.ota"'
         };
+        if (range !== null) {
+            msg.headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + total;
+        }
 
         return [msg, null];
     }
@@ -4753,7 +4790,7 @@
   x: 750
   'y': 5460
   wires:
-    - - 37ef0dacd1f0e952
+    - - 33b30424cce94e3e
     - - 6eaf225aac0649db
 - id: 6eaf225aac0649db
   type: http response
@@ -4875,16 +4912,43 @@
         && firmware !== null
         && firmware.length > 0
     ) {
+        const total = firmware.length;
+        let start = 0;
+        let end = total - 1;
+
+        // Range request (OptaLinker resumes an interrupted download): "bytes=<start>-" or "bytes=<start>-<end>"
+        const range = String(msg.req?.headers?.range || '').match(/^bytes=(\d+)-(\d*)$/);
+        if (range !== null) {
+            start = Number(range[1]);
+            if (range[2] !== '') {
+                end = Math.min(Number(range[2]), total - 1);
+            }
+            if (start >= total || start > end) {
+                msg.statusCode = 416;
+                msg.payload = Buffer.alloc(0);
+                msg.headers = {
+                    'Content-Range': 'bytes */' + total,
+                    'Connection': 'close'
+                };
+
+                return [msg, null];
+            }
+        }
+
         // Payload MUST be a Buffer, otherwise http response node sends it as JSON text
-        msg.payload = firmware;
+        msg.payload = range === null ? firmware : firmware.subarray(start, end + 1);
+        msg.statusCode = range === null ? 200 : 206;
 
         msg.headers = {
             'Accept-Ranges':'bytes',
             'Content-Type':'application/octet-stream',
-            'Content-Length':firmware.length,
+            'Content-Length':msg.payload.length,
             'Connection':'close',
             'Content-Disposition':'attachment; filename="' + version + '.ota"'
         };
+        if (range !== null) {
+            msg.headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + total;
+        }
 
         return [msg, null];
     }
@@ -4900,7 +4964,7 @@
   x: 750
   'y': 5580
   wires:
-    - - 37ef0dacd1f0e952
+    - - 33b30424cce94e3e
     - - 6eaf225aac0649db
 - id: 3099d15f15c67813
   type: http in
