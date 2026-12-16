@@ -2195,9 +2195,9 @@
         //global.set('kernel', newMsg.kernel);
 
         for (const type in msg.payload) {
-            // Live values (components states, devices watchdogs) are not restored:
-            // they would be stored again in InfluxDB as current values
-            if (['state', 'device'].includes(type)) {
+            // Live values (components states, devices last news) are not restored:
+            // states would be stored again in InfluxDB as current values
+            if (['state', 'watchdog'].includes(type)) {
 
                 continue;
             }
@@ -2206,7 +2206,8 @@
 
             for (const entity in msg.payload[type]) {
                 newMsg.kernel.entity = entity;
-                newMsg.kernel.value = msg.payload[type][entity];
+                // Devices are restored offline, until their next news
+                newMsg.kernel.value = type === 'device' ? 0 : msg.payload[type][entity];
 
                 node.send([newMsg, null]);
             }
