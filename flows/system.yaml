@@ -70,6 +70,8 @@
     - 44d0125af7abe861
     - 566c357740c4408f
     - f4b90ced69d96f53
+    - 36e041a952cfa3b1
+    - d762aceec171ab08
   x: 104
   'y': 919
   w: 912
@@ -683,6 +685,11 @@
       type: checkbox
       required: false
       rows: null
+    - label: Enable Telegram bot
+      key: telegram
+      type: checkbox
+      required: false
+      rows: null
   formValue:
     vendor: ''
     title: ''
@@ -692,6 +699,7 @@
     frommqtt: false
     tomqtt: false
     commands: true
+    telegram: true
   payload: ''
   submit: ►
   cancel: ''
@@ -1373,6 +1381,59 @@
   'y': 1420
   wires:
     - - 301bb73805b7e405
+- id: 36e041a952cfa3b1
+  type: function
+  z: 44465f18e06bb58d
+  g: 43bcc4020c29e03d
+  name: telegram
+  func: |-
+    // Telegram bot (see "telegram - send" group in telegram flow)
+    if (msg.payload.telegram === true && (env.get('OPTA_TELEGRAM_BOT') || '') === '') {
+        // UI notice
+        msg.notice = 'Telegram is disabled: no bot token in OPTA_TELEGRAM_BOT environment variable';
+        msg = await node.linkcall('ui - notice', msg);
+
+        return;
+    }
+
+    // Nothing to do if the option does not change
+    if ((msg.payload.telegram === true) === (global.get('kernel.app.telegram') !== false)) {
+
+        return;
+    }
+
+    return {
+        'topic': '',
+        'payload': '',
+        'kernel': {
+            'type': 'app',
+            'entity': 'telegram',
+            'value': msg.payload.telegram === true,
+            'loop': false
+        }
+    };
+  outputs: 1
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 470
+  'y': 1360
+  wires:
+    - - 301bb73805b7e405
+      - d762aceec171ab08
+- id: d762aceec171ab08
+  type: link out
+  z: 44465f18e06bb58d
+  g: 43bcc4020c29e03d
+  name: system - telegram
+  mode: link
+  links:
+    - c67cdb9d96401010
+  x: 635
+  'y': 1400
+  wires: []
 - id: c58b883c9be07c8f
   type: function
   z: 44465f18e06bb58d
@@ -2004,6 +2065,7 @@
       - 44d0125af7abe861
       - 566c357740c4408f
       - f4b90ced69d96f53
+      - 36e041a952cfa3b1
 - id: 38445bd7ada1b14b
   type: function
   z: 44465f18e06bb58d
@@ -2018,6 +2080,7 @@
         'watchdog': global.get('kernel.app.watchdog') || 120,
         'session': String(global.get('kernel.app.session') || 24),
         'commands': env.get('OPTA_COMMANDS') !== 'false' && global.get('kernel.app.commands') !== false,
+        'telegram': (env.get('OPTA_TELEGRAM_BOT') || '') !== '' && global.get('kernel.app.telegram') !== false,
     };
 
     // Session duration choices (hours)

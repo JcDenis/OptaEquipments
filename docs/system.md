@@ -13,6 +13,7 @@ The **System** page is reserved to administrators.
 - **Session duration**: 6 hours, 24 hours or 30 days.
 - **Update to MQTT / from MQTT**: publish every change of the application data to the MQTT broker, and accept changes coming from it.
 - **Enable commands to devices**: when unchecked, the application keeps reading the devices but sends them nothing: no output command, no counter reset, no watchdog and no firmware update to the Opta devices, no relay command to the Teracom modules. Use it to run a second instance beside the production one. Setting the environment variable `OPTA_COMMANDS=false` disables commands whatever this option says.
+- **Enable Telegram bot**: when unchecked, the [Telegram bot](telegram.md) sends no message, answers no command and stops listening to Telegram. Without a bot token in the `OPTA_TELEGRAM_BOT` environment variable, Telegram is disabled whatever this option says.
 - **Reload application**: restarts the application logic.
 
 ## Tree structure

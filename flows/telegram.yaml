@@ -1384,6 +1384,7 @@
   name: telegram - restart
   links:
     - 527bd0d2254942cb
+    - d762aceec171ab08
   x: 225
   'y': 560
   wires:
@@ -1410,14 +1411,25 @@
     // Wait long update
     await new Promise(resolve => setTimeout(resolve, 500));
 
-    return {
+    // Telegram disabled (System > Application): stop polling started by the bot
+    if ((env.get('OPTA_TELEGRAM_BOT') || '') === '') {
+
+        return [ null, null ];
+    }
+
+    if (global.get('kernel.app.telegram') === false) {
+
+        return [ null, { 'topic': '', 'payload': { 'command': 'stop' } } ];
+    }
+
+    return [ {
         'topic': '',
         'payload': {
             'type': 'message',
             'content': '[Boot] Application process starts'
         }
-    }
-  outputs: 1
+    }, null ];
+  outputs: 2
   timeout: 0
   noerr: 0
   initialize: ''
@@ -1427,6 +1439,7 @@
   'y': 260
   wires:
     - - 74cf5c6277e85d98
+    - - b248b60fca156cb7
 - id: 74cf5c6277e85d98
   type: link out
   z: c886080f59e5c106
@@ -1476,6 +1489,17 @@
   g: 2c44f2042c405e97
   name: data
   func: |-
+    // Telegram can be disabled (System > Application, or no OPTA_TELEGRAM_BOT)
+
+    if ((env.get('OPTA_TELEGRAM_BOT') || '') === '' || global.get('kernel.app.telegram') === false) {
+        node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'telegram disabled' });
+
+        return [ null, null ];
+    }
+
+    node.status({ });
+
+
     // Check if message is well formed
 
     if (typeof msg.payload === 'object'
@@ -1506,11 +1530,27 @@
   g: 2c44f2042c405e97
   name: data
   func: |-
-    msg.payload = {
-        'command': 'restart'
+    // Polling of the Telegram bot: daily restart (kernel cron),
+    // or start / stop from the option System > Application
+
+    if ((env.get('OPTA_TELEGRAM_BOT') || '') === '') {
+        node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'no bot token' });
+
+        return;
     }
 
-    return msg;
+    // An option change comes before its value is stored in kernel
+    const option = msg.kernel?.entity === 'telegram' ? msg.kernel.value : global.get('kernel.app.telegram');
+    const enabled = option !== false;
+
+    node.status(enabled ? { } : { 'fill': 'red', 'shape': 'ring', 'text': 'telegram disabled' });
+
+    return {
+        'topic': '',
+        'payload': {
+            'command': enabled ? 'restart' : 'stop'
+        }
+    };
   outputs: 1
   timeout: 0
   noerr: 0
@@ -1531,6 +1571,13 @@
     msg.user = {
         'id': ''
     };
+
+    // Telegram disabled (System > Application): nobody can command the bot
+    if ((env.get('OPTA_TELEGRAM_BOT') || '') === '' || global.get('kernel.app.telegram') === false) {
+        node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'telegram disabled' });
+
+        return msg;
+    }
 
     node.status({
         'fill': 'red',
