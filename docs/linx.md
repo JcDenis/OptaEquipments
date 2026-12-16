@@ -24,11 +24,11 @@ Then open **Tree → Linx inkjet printers**:
 | Remove IP address | Stop polling a printer. |
 | Maintenance threshold | Number of hours left before maintenance under which a printer is flagged (500 by default). |
 
-Saving an IP address creates the device of the printer, named after the equipment identifier. The printer is polled as soon as it is in the Linx family and has an IP address.
+Saving an IP address creates the device of the printer, named after the equipment identifier, and its components (see below). The printer is polled as soon as it is in the Linx family and has an IP address.
 
 ## Components
 
-To follow a printer like the other equipments, add its components in **Tree → Components → Add**, with the model *Linx CIJ printer (RCI)*, the device of the printer, input `0` and contact NO:
+Saving the IP address of a printer also creates its components, linked to the device of the printer on input `0`, contact NO. A component that is already linked is left as it is, so saving the IP address again only adds the missing ones. Components can also be added by hand in **Tree → Components → Add**, with the model *Linx CIJ printer (RCI)*, the device of the printer, input `0` and contact NO:
 
 | Group | Component | Printer value |
 |---|---|---|
