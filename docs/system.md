@@ -23,6 +23,8 @@ The whole description of the factory (plants, lines, equipments, components, set
 - **saved** to, and **restored** from, the backup file of the server;
 - **exported** to, and **imported** from, a JSON file on your computer.
 
+An import adds or replaces the entries of the file and keeps the others. Live values (states of the components, last news of the devices) are not imported: they come back from the devices. The GMAO connection settings and the users are not part of this file (users have their own export in the Users page).
+
 A last form deletes one single entry of the application data by its type and identifier. It bypasses the usual protections: use it only to repair an inconsistent tree.
 
 ## Opta firmware
