@@ -21,3 +21,9 @@ Send `/bot` to the group: the bot answers with buttons to choose a plant, a line
 - switch the heating on or off;
 - suspend or resume the program of the line;
 - reset the partial hour meter or cycle counter.
+
+## Disable the bot
+
+Uncheck **Enable Telegram bot** in [System](system.md) → Application: the bot sends no message, refuses commands and stops listening to Telegram. Check it again to restart the bot.
+
+The bot still connects to Telegram for a moment when the application starts, before the option is read. On a server that must never reach Telegram (outgoing access refused by the network), leave `OPTA_TELEGRAM_BOT` empty in the `.env` file instead: the bot is then never started and the option stays unchecked.

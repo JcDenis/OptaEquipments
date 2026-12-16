@@ -972,7 +972,9 @@
             "38445bd7ada1b14b",
             "44d0125af7abe861",
             "566c357740c4408f",
-            "f4b90ced69d96f53"
+            "f4b90ced69d96f53",
+            "36e041a952cfa3b1",
+            "d762aceec171ab08"
         ],
         "x": 104,
         "y": 919,
@@ -12010,7 +12012,8 @@
         "g": "2c44f2042c405e97",
         "name": "telegram - restart",
         "links": [
-            "527bd0d2254942cb"
+            "527bd0d2254942cb",
+            "d762aceec171ab08"
         ],
         "x": 225,
         "y": 560,
@@ -12043,8 +12046,8 @@
         "z": "c886080f59e5c106",
         "g": "c02c15caf5410947",
         "name": "data",
-        "func": "// Boot message\n\n// Wait long update\nawait new Promise(resolve => setTimeout(resolve, 500));\n\nreturn {\n    'topic': '',\n    'payload': {\n        'type': 'message',\n        'content': '[Boot] Application process starts'\n    }\n}",
-        "outputs": 1,
+        "func": "// Boot message\n\n// Wait long update\nawait new Promise(resolve => setTimeout(resolve, 500));\n\n// Telegram disabled (System > Application): stop polling started by the bot\nif ((env.get('OPTA_TELEGRAM_BOT') || '') === '') {\n\n    return [ null, null ];\n}\n\nif (global.get('kernel.app.telegram') === false) {\n\n    return [ null, { 'topic': '', 'payload': { 'command': 'stop' } } ];\n}\n\nreturn [ {\n    'topic': '',\n    'payload': {\n        'type': 'message',\n        'content': '[Boot] Application process starts'\n    }\n}, null ];",
+        "outputs": 2,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -12055,6 +12058,9 @@
         "wires": [
             [
                 "74cf5c6277e85d98"
+            ],
+            [
+                "b248b60fca156cb7"
             ]
         ]
     },
@@ -12095,7 +12101,7 @@
         "z": "c886080f59e5c106",
         "g": "2c44f2042c405e97",
         "name": "data",
-        "func": "// Check if message is well formed\n\nif (typeof msg.payload === 'object'\n&& typeof msg.payload.type === 'string'\n&& typeof msg.payload.content === 'string'\n&& msg.payload.content !== ''\n) {\n    msg.payload.chatId = env.get('OPTA_TELEGRAM_CHAT');\n\n    return [ msg , null ];\n}\n\nreturn [ null, msg ];",
+        "func": "// Telegram can be disabled (System > Application, or no OPTA_TELEGRAM_BOT)\n\nif ((env.get('OPTA_TELEGRAM_BOT') || '') === '' || global.get('kernel.app.telegram') === false) {\n    node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'telegram disabled' });\n\n    return [ null, null ];\n}\n\nnode.status({ });\n\n\n// Check if message is well formed\n\nif (typeof msg.payload === 'object'\n&& typeof msg.payload.type === 'string'\n&& typeof msg.payload.content === 'string'\n&& msg.payload.content !== ''\n) {\n    msg.payload.chatId = env.get('OPTA_TELEGRAM_CHAT');\n\n    return [ msg , null ];\n}\n\nreturn [ null, msg ];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -12119,7 +12125,7 @@
         "z": "c886080f59e5c106",
         "g": "2c44f2042c405e97",
         "name": "data",
-        "func": "msg.payload = {\n    'command': 'restart'\n}\n\nreturn msg;",
+        "func": "// Polling of the Telegram bot: daily restart (kernel cron),\n// or start / stop from the option System > Application\n\nif ((env.get('OPTA_TELEGRAM_BOT') || '') === '') {\n    node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'no bot token' });\n\n    return;\n}\n\n// An option change comes before its value is stored in kernel\nconst option = msg.kernel?.entity === 'telegram' ? msg.kernel.value : global.get('kernel.app.telegram');\nconst enabled = option !== false;\n\nnode.status(enabled ? { } : { 'fill': 'red', 'shape': 'ring', 'text': 'telegram disabled' });\n\nreturn {\n    'topic': '',\n    'payload': {\n        'command': enabled ? 'restart' : 'stop'\n    }\n};",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -12141,7 +12147,7 @@
         "z": "c886080f59e5c106",
         "g": "37ab0c5a35f9a77b",
         "name": "data",
-        "func": "msg.user = {\n    'id': ''\n};\n\nnode.status({\n    'fill': 'red',\n    'text': ''\n});\n\nconst users = global.get('auth') || { };\nfor (const u in users) {\n    if (typeof users[u]['telegram'] === 'string' && users[u]['telegram'] !== '') {\n        let split = users[u]['telegram'].split(',');\n        for (let i = 0; i < split.length; i++) {\n            if (msg.originalMessage.from.username === split[i]) {\n                msg.user = { ...users[u], ...{ 'id': u } };\n                delete msg.user.pass;\n                flow.set('user', msg.user);\n\n                msg.hmi = {\n                    'lang': msg.user.lang\n                }\n\n                node.status({\n                    'fill': 'green',\n                    'text': msg.user.telegram\n                });\n            }\n        }\n    }\n}\n\nreturn msg;",
+        "func": "msg.user = {\n    'id': ''\n};\n\n// Telegram disabled (System > Application): nobody can command the bot\nif ((env.get('OPTA_TELEGRAM_BOT') || '') === '' || global.get('kernel.app.telegram') === false) {\n    node.status({ 'fill': 'red', 'shape': 'ring', 'text': 'telegram disabled' });\n\n    return msg;\n}\n\nnode.status({\n    'fill': 'red',\n    'text': ''\n});\n\nconst users = global.get('auth') || { };\nfor (const u in users) {\n    if (typeof users[u]['telegram'] === 'string' && users[u]['telegram'] !== '') {\n        let split = users[u]['telegram'].split(',');\n        for (let i = 0; i < split.length; i++) {\n            if (msg.originalMessage.from.username === split[i]) {\n                msg.user = { ...users[u], ...{ 'id': u } };\n                delete msg.user.pass;\n                flow.set('user', msg.user);\n\n                msg.hmi = {\n                    'lang': msg.user.lang\n                }\n\n                node.status({\n                    'fill': 'green',\n                    'text': msg.user.telegram\n                });\n            }\n        }\n    }\n}\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -42900,6 +42906,13 @@
                 "type": "checkbox",
                 "required": false,
                 "rows": null
+            },
+            {
+                "label": "Enable Telegram bot",
+                "key": "telegram",
+                "type": "checkbox",
+                "required": false,
+                "rows": null
             }
         ],
         "formValue": {
@@ -42910,7 +42923,8 @@
             "reload": false,
             "frommqtt": false,
             "tomqtt": false,
-            "commands": true
+            "commands": true,
+            "telegram": true
         },
         "payload": "",
         "submit": "►",
@@ -43406,6 +43420,42 @@
         ]
     },
     {
+        "id": "36e041a952cfa3b1",
+        "type": "function",
+        "z": "44465f18e06bb58d",
+        "g": "43bcc4020c29e03d",
+        "name": "telegram",
+        "func": "// Telegram bot (see \"telegram - send\" group in telegram flow)\nif (msg.payload.telegram === true && (env.get('OPTA_TELEGRAM_BOT') || '') === '') {\n    // UI notice\n    msg.notice = 'Telegram is disabled: no bot token in OPTA_TELEGRAM_BOT environment variable';\n    msg = await node.linkcall('ui - notice', msg);\n\n    return;\n}\n\n// Nothing to do if the option does not change\nif ((msg.payload.telegram === true) === (global.get('kernel.app.telegram') !== false)) {\n\n    return;\n}\n\nreturn {\n    'topic': '',\n    'payload': '',\n    'kernel': {\n        'type': 'app',\n        'entity': 'telegram',\n        'value': msg.payload.telegram === true,\n        'loop': false\n    }\n};",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 1360,
+        "wires": [
+            [
+                "301bb73805b7e405",
+                "d762aceec171ab08"
+            ]
+        ]
+    },
+    {
+        "id": "d762aceec171ab08",
+        "type": "link out",
+        "z": "44465f18e06bb58d",
+        "g": "43bcc4020c29e03d",
+        "name": "system - telegram",
+        "mode": "link",
+        "links": [
+            "c67cdb9d96401010"
+        ],
+        "x": 635,
+        "y": 1400,
+        "wires": []
+    },
+    {
         "id": "c58b883c9be07c8f",
         "type": "function",
         "z": "44465f18e06bb58d",
@@ -43877,7 +43927,8 @@
                 "af97c0473e39e9c9",
                 "44d0125af7abe861",
                 "566c357740c4408f",
-                "f4b90ced69d96f53"
+                "f4b90ced69d96f53",
+                "36e041a952cfa3b1"
             ]
         ]
     },
@@ -43887,7 +43938,7 @@
         "z": "44465f18e06bb58d",
         "g": "43bcc4020c29e03d",
         "name": "data",
-        "func": "msg.payload =  {\n    'vendor': global.get('kernel.app.vendor') || '',\n    'title': global.get('kernel.app.title') || '',\n    'tomqtt': global.get('kernel.app.tomqtt') || false,\n    'frommqtt': global.get('kernel.app.frommqtt') || false,\n    'watchdog': global.get('kernel.app.watchdog') || 120,\n    'session': String(global.get('kernel.app.session') || 24),\n    'commands': env.get('OPTA_COMMANDS') !== 'false' && global.get('kernel.app.commands') !== false,\n};\n\n// Session duration choices (hours)\nmsg.ui_update = {\n    'dropdownOptions': [6, 24, 720].map((h) => ({\n        'label': (msg.dictionary?.option_session || { })[h] || (h + ' h'),\n        'value': String(h),\n        'dropdown': 'session'\n    }))\n};\n\nreturn msg;",
+        "func": "msg.payload =  {\n    'vendor': global.get('kernel.app.vendor') || '',\n    'title': global.get('kernel.app.title') || '',\n    'tomqtt': global.get('kernel.app.tomqtt') || false,\n    'frommqtt': global.get('kernel.app.frommqtt') || false,\n    'watchdog': global.get('kernel.app.watchdog') || 120,\n    'session': String(global.get('kernel.app.session') || 24),\n    'commands': env.get('OPTA_COMMANDS') !== 'false' && global.get('kernel.app.commands') !== false,\n    'telegram': (env.get('OPTA_TELEGRAM_BOT') || '') !== '' && global.get('kernel.app.telegram') !== false,\n};\n\n// Session duration choices (hours)\nmsg.ui_update = {\n    'dropdownOptions': [6, 24, 720].map((h) => ({\n        'label': (msg.dictionary?.option_session || { })[h] || (h + ' h'),\n        'value': String(h),\n        'dropdown': 'session'\n    }))\n};\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
