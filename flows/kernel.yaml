@@ -257,6 +257,7 @@
     - 8894c5d4699b0a0c
     - be36f6bbac4c54f7
     - eda91fc78f2fdb61
+    - 12da48860f7ec013
   x: 104
   'y': 3039
   w: 482
@@ -2194,14 +2195,34 @@
         //global.set('kernel', newMsg.kernel);
 
         for (const type in msg.payload) {
+            // Live values (components states, devices watchdogs) are not restored:
+            // they would be stored again in InfluxDB as current values
+            if (['state', 'device'].includes(type)) {
+
+                continue;
+            }
+
             newMsg.kernel.type = type;
 
             for (const entity in msg.payload[type]) {
                 newMsg.kernel.entity = entity;
                 newMsg.kernel.value = msg.payload[type][entity];
 
-                node.send(newMsg);
+                node.send([newMsg, null]);
             }
+        }
+
+        // Telegram option: start or stop the bot now (see telegram flow)
+        if (typeof msg.payload.app?.telegram === 'boolean') {
+            node.send([null, {
+                'topic': '',
+                'payload': '',
+                'kernel': {
+                    'type': 'app',
+                    'entity': 'telegram',
+                    'value': msg.payload.app.telegram
+                }
+            }]);
         }
     }
 
@@ -2210,7 +2231,7 @@
     msg = await node.linkcall('ui - notice', msg);
 
     return;
-  outputs: 1
+  outputs: 2
   timeout: 0
   noerr: 0
   initialize: ''
@@ -2221,6 +2242,18 @@
   wires:
     - - 8894c5d4699b0a0c
       - 62a937227be99b05
+    - - 12da48860f7ec013
+- id: 12da48860f7ec013
+  type: link out
+  z: f6f2187d.f17ca8
+  g: f84a47fbf723594b
+  name: kernel - import - telegram
+  mode: link
+  links:
+    - c67cdb9d96401010
+  x: 335
+  'y': 3140
+  wires: []
 - id: dfc9dad1cc3c345e
   type: function
   z: f6f2187d.f17ca8

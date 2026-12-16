@@ -3439,7 +3439,8 @@
             "62a937227be99b05",
             "8894c5d4699b0a0c",
             "be36f6bbac4c54f7",
-            "eda91fc78f2fdb61"
+            "eda91fc78f2fdb61",
+            "12da48860f7ec013"
         ],
         "x": 104,
         "y": 3039,
@@ -6729,8 +6730,8 @@
         "z": "f6f2187d.f17ca8",
         "g": "f84a47fbf723594b",
         "name": "data",
-        "func": "// Parse kernel from backup\n\nlet newMsg = {\n    'topic':'',\n    'payload':'',\n    'kernel':{\n        'type':'',\n        'entity':'',\n        'value':'',\n        'loop':true,\n        'delete':false\n    }\n};\n\n/* Check if payload is well formed */\nif (typeof msg.payload?.app?.vendor === 'string') {\n    /* Delete current kernel */\n    //global.set('kernel', newMsg.kernel);\n\n    for (const type in msg.payload) {\n        newMsg.kernel.type = type;\n\n        for (const entity in msg.payload[type]) {\n            newMsg.kernel.entity = entity;\n            newMsg.kernel.value = msg.payload[type][entity];\n\n            node.send(newMsg);\n        }\n    }\n}\n\n// UI notice\nmsg.notice = 'Lecture du fichier de sauvegarde terminée';\nmsg = await node.linkcall('ui - notice', msg);\n\nreturn;",
-        "outputs": 1,
+        "func": "// Parse kernel from backup\n\nlet newMsg = {\n    'topic':'',\n    'payload':'',\n    'kernel':{\n        'type':'',\n        'entity':'',\n        'value':'',\n        'loop':true,\n        'delete':false\n    }\n};\n\n/* Check if payload is well formed */\nif (typeof msg.payload?.app?.vendor === 'string') {\n    /* Delete current kernel */\n    //global.set('kernel', newMsg.kernel);\n\n    for (const type in msg.payload) {\n        // Live values (components states, devices watchdogs) are not restored:\n        // they would be stored again in InfluxDB as current values\n        if (['state', 'device'].includes(type)) {\n\n            continue;\n        }\n\n        newMsg.kernel.type = type;\n\n        for (const entity in msg.payload[type]) {\n            newMsg.kernel.entity = entity;\n            newMsg.kernel.value = msg.payload[type][entity];\n\n            node.send([newMsg, null]);\n        }\n    }\n\n    // Telegram option: start or stop the bot now (see telegram flow)\n    if (typeof msg.payload.app?.telegram === 'boolean') {\n        node.send([null, {\n            'topic': '',\n            'payload': '',\n            'kernel': {\n                'type': 'app',\n                'entity': 'telegram',\n                'value': msg.payload.app.telegram\n            }\n        }]);\n    }\n}\n\n// UI notice\nmsg.notice = 'Lecture du fichier de sauvegarde terminée';\nmsg = await node.linkcall('ui - notice', msg);\n\nreturn;",
+        "outputs": 2,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -6742,8 +6743,25 @@
             [
                 "8894c5d4699b0a0c",
                 "62a937227be99b05"
+            ],
+            [
+                "12da48860f7ec013"
             ]
         ]
+    },
+    {
+        "id": "12da48860f7ec013",
+        "type": "link out",
+        "z": "f6f2187d.f17ca8",
+        "g": "f84a47fbf723594b",
+        "name": "kernel - import - telegram",
+        "mode": "link",
+        "links": [
+            "c67cdb9d96401010"
+        ],
+        "x": 335,
+        "y": 3140,
+        "wires": []
     },
     {
         "id": "dfc9dad1cc3c345e",
@@ -12013,7 +12031,8 @@
         "name": "telegram - restart",
         "links": [
             "527bd0d2254942cb",
-            "d762aceec171ab08"
+            "d762aceec171ab08",
+            "12da48860f7ec013"
         ],
         "x": 225,
         "y": 560,
