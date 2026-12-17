@@ -176,6 +176,7 @@
     - c7f2c4f0aae58f19
     - 01265aa1343b7daf
     - 29de1fc14e638dde
+    - 7c3e9a51d2b64f08
     - bfa660718e9c55bd
     - f2ee479e42a74303
     - d2ff6157b4d6ff46
@@ -2503,6 +2504,19 @@
     // Inputs:
     //   msg.topic = 'tick'  : poll cycle (inject)
     //   msg.linxRx = true   : bytes received from "tcp request" (msg.equipment)
+    //   msg.linxError = true: error of "tcp request" (catch, msg.error)
+    //
+    // Tolerance and diagnostic:
+    //   - a reply without checksum (checksum disabled on the printer) is accepted,
+    //   - a command (other than the printer status) left unanswered while the printer
+    //     answers the others is skipped after MISSED cycles, instead of putting the
+    //     printer offline,
+    //   - an offline printer keeps the unanswered command, the bytes received and the
+    //     TCP error in its status (shown in the printer information).
+    //
+    // Printers are polled one at a time: connection, requests, then the connection is
+    // closed before polling the next printer. A single TCP session is open at once,
+    // network equipments limiting the simultaneous sessions do not block printers.
     // Outputs:
     //   1 : to "tcp request"
     //   2 : kernel messages (watchdog and states)
@@ -2513,6 +2527,16 @@
     const SLOW = 2;           // slow requests every SLOW cycles (poll every 30 s)
     const RETRY = 60000;      // ms, an offline printer is polled again at most at this rate
     const REFRESH = 60000;    // ms, states are resent at least at this rate
+    const MISSED = 2;         // cycles without reply before a command is skipped
+
+    const CMD_NAMES = {
+        0x08: 'compteur total', 0x0E: 'horloge', 0x14: 'état imprimante', 0x1F: 'message en cours',
+        0x30: 'temps système', 0x81: 'erreurs étendues', 0x8D: 'compteur message', 0x98: 'n° de série',
+        0x9B: 'consommables', 0xA3: 'événements en cours', 0xAE: 'erreurs avancées'
+    };
+    const hex2 = (b) => b.toString(16).toUpperCase().padStart(2, '0');
+    const cmdName = (c) => '0x' + hex2(c) + (CMD_NAMES[c] ? ' (' + CMD_NAMES[c] + ')' : '');
+    const hex = (bytes) => bytes.slice(0, 48).map(hex2).join(' ') + (bytes.length > 48 ? ' … (' + bytes.length + ' octets)' : '');
 
     const JET_STATES = ['Jet en marche', 'Démarrage du jet', 'Arrêt du jet', 'Jet arrêté', 'Défaut jet'];
     const PRINT_STATES = ['Impression', 'Indéfini', 'Repos', 'Génération', 'Attente', 'Dernière impression', 'Impression'];
@@ -2586,7 +2610,8 @@
     }
 
     // Extract complete replies from a byte stream, return { frames, rest }
-    function parse(bytes) {
+    // nochk: replies have no checksum byte (checksum disabled on the printer)
+    function parse(bytes, nochk) {
         const frames = [];
         let i = 0, start = 0;
         outer:
@@ -2614,17 +2639,20 @@
                 sum += b;
                 j++;
             }
-            if (j >= bytes.length) break;
-            let ck = bytes[j];
-            if (ck === ESC) {
-                if (j + 1 >= bytes.length) break;
-                ck = bytes[j + 1];
+            let ck = 0;
+            if (!nochk) {
+                if (j >= bytes.length) break;
+                ck = bytes[j];
+                if (ck === ESC) {
+                    if (j + 1 >= bytes.length) break;
+                    ck = bytes[j + 1];
+                    j++;
+                }
                 j++;
             }
-            j++;
             frames.push({
                 ack: kind === ACK,
-                checksum: ((sum + ck) & 0xFF) === 0,
+                checksum: nochk ? true : ((sum + ck) & 0xFF) === 0,
                 pStatus: content[0],
                 cStatus: content[1],
                 cmd: content[2],
@@ -2657,9 +2685,45 @@
     context.set('sessions', sessions);
     let timers = context.get('timers') || { };
     context.set('timers', timers);
+    // round of the poll: printer being polled and printers waiting for their turn
+    let run = context.get('run') || { 'active': null, 'waiting': [] };
+    context.set('run', run);
 
     function enqueue(s, cmd, data) {
+        // command skipped (never answered by this printer)
+        if (s.skip[cmd]) {
+            return;
+        }
         s.queue.push({ 'cmd': cmd, 'data': data || [] });
+    }
+
+    // Reply to the pending command, return true when handled
+    function onFrame(equipment, s, f) {
+        if (f.cmd !== s.pending) {
+            return false;
+        }
+        clearTimeout(timers[equipment]);
+        delete timers[equipment];
+        s.pending = null;
+        s.answered = true;
+        s.status.online = true;
+        delete s.status.error;
+        delete s.status.diag;
+        delete s.tcperror;
+        delete s.missed[f.cmd];
+        s.status.fault = f.pStatus;
+        s.status.fault_label = P_STATUS[f.pStatus] || ('Défaut ' + f.pStatus);
+        if (!f.ack) {
+            // NAK: command refused, C-Status is the reason
+            s.status.nak[cmdName(f.cmd)] = f.cStatus;
+        } else if (!f.checksum) {
+            s.status.badchecksum = (s.status.badchecksum || 0) + 1;
+        } else {
+            delete s.status.nak[cmdName(f.cmd)];
+            decode(s, f);
+        }
+
+        return true;
     }
 
     function decode(s, f) {
@@ -2812,12 +2876,14 @@
             if (s.open) {
                 s.open = false;
                 publish(equipment, s);
+                done(equipment);
             }
 
             return;
         }
         const c = s.queue.shift();
         s.pending = c.cmd;
+        s.rxlog = [];
         timers[equipment] = setTimeout(() => onTimeout(equipment), TIMEOUT);
         node.send([{
             'topic': '',
@@ -2830,17 +2896,54 @@
 
     function onTimeout(equipment) {
         let s = sessions[equipment];
-        if (!s) {
+        if (!s || s.pending === null) {
             return;
         }
+        delete timers[equipment];
+        const cmd = s.pending;
+
+        // complete reply without checksum: the checksum is disabled on the printer
+        if (!s.nochk) {
+            const r = parse(s.rx, true);
+            const f = r.frames.find((f) => f.cmd === cmd);
+            if (f) {
+                s.nochk = true;
+                s.status.checksum = false;
+                s.rx = r.rest;
+                onFrame(equipment, s, f);
+                sendNext(equipment);
+
+                return;
+            }
+        }
+
         s.pending = null;
-        s.queue = [];
         s.rx = [];
+
+        // the printer answered this cycle but not this command: go on with the next one,
+        // the command is skipped after MISSED cycles (a second miss in the cycle => offline)
+        if (cmd !== 0x14 && s.answered && !s.missedcycle) {
+            s.missedcycle = true;
+            s.missed[cmd] = (s.missed[cmd] || 0) + 1;
+            if (s.missed[cmd] >= MISSED) {
+                s.skip[cmd] = true;
+                s.status.skipped = Object.keys(s.skip).map((c) => cmdName(Number(c)));
+            }
+            sendNext(equipment);
+
+            return;
+        }
+
+        s.queue = [];
         s.status.online = false;
         s.status.error = 'Pas de réponse de ' + s.host + ':' + PORT;
+        s.status.diag = {
+            'command': cmdName(cmd),
+            'received': hex(s.rxlog),
+            'tcp': s.tcperror || ''
+        };
         s.retry = Date.now() + RETRY;
-        // close the TCP connection, the next poll opens a new one (dead connection, printer restarted)
-        node.send([{ 'reset': s.host + ':' + PORT }, null]);
+        // end of the cycle, done() closes the TCP connection
         sendNext(equipment);
     }
 
@@ -2848,6 +2951,10 @@
         clearTimeout(timers[equipment]);
         delete timers[equipment];
         global.set('linx["' + equipment + '"]', undefined);
+        run.waiting = run.waiting.filter((e) => e !== equipment);
+        if (run.active === equipment) {
+            run.active = null;
+        }
         if (sessions[equipment]) {
             // close the TCP connection
             node.send([{ 'reset': sessions[equipment].host + ':' + PORT }, null]);
@@ -2855,7 +2962,65 @@
         }
     }
 
+    // Start the poll cycle of a printer, return false when it can not start
+    function start(equipment) {
+        let s = sessions[equipment];
+        if (!s || s.pending !== null || s.queue.length > 0) {
+            return false;
+        }
+        s.open = true;
+        s.cycle++;
+        s.answered = false;
+        s.missedcycle = false;
+        enqueue(s, 0x14);                        // jet, print, warnings
+        enqueue(s, 0x08);                        // total print count
+        enqueue(s, 0x1F);                        // current message
+        enqueue(s, 0x8D, new Array(16).fill(0)); // current message print count
+        if (s.cycle % SLOW === 1) {
+            enqueue(s, 0x98);                    // serial number
+            enqueue(s, 0x0E);                    // printer clock
+            enqueue(s, 0x30);                    // system times
+            enqueue(s, 0x9B);                    // consumables
+            enqueue(s, 0xA3);                    // current events (8800/8900, NAK on 7900)
+        }
+        run.active = equipment;
+        sendNext(equipment);
+
+        return true;
+    }
+
+    // End of the cycle of a printer: close its TCP connection, poll the next printer
+    function done(equipment) {
+        if (run.active !== equipment) {
+            return;
+        }
+        run.active = null;
+        if (sessions[equipment]) {
+            node.send([{ 'reset': sessions[equipment].host + ':' + PORT }, null]);
+        }
+        next();
+    }
+
+    // Poll the next waiting printer, one printer at a time
+    function next() {
+        while (run.active === null && run.waiting.length > 0) {
+            start(run.waiting.shift());
+        }
+    }
+
     // ---------------------------------------------------------------- reply
+
+    if (msg.linxError === true) {
+        // error of "tcp request" (connection refused, host unreachable...), kept for the diagnostic
+        const text = (msg.error && msg.error.message) || 'Erreur TCP';
+        for (const equipment in sessions) {
+            if (equipment === msg.equipment || text.includes(sessions[equipment].host + ':' + PORT)) {
+                sessions[equipment].tcperror = text;
+            }
+        }
+
+        return;
+    }
 
     if (msg.linxRx === true) {
         const equipment = msg.equipment;
@@ -2863,21 +3028,12 @@
         if (!s) {
             return;
         }
-        const r = parse(s.rx.concat(Array.from(msg.payload || [])));
+        const bytes = Array.from(msg.payload || []);
+        s.rxlog = s.rxlog.concat(bytes).slice(0, 64);
+        const r = parse(s.rx.concat(bytes), s.nochk);
         s.rx = r.rest;
         for (const f of r.frames) {
-            if (f.cmd !== s.pending) {
-                continue;
-            }
-            clearTimeout(timers[equipment]);
-            s.pending = null;
-            s.status.online = true;
-            delete s.status.error;
-            s.status.fault = f.pStatus;
-            s.status.fault_label = P_STATUS[f.pStatus] || ('Défaut ' + f.pStatus);
-            if (f.ack && f.checksum) {
-                decode(s, f);
-            }
+            onFrame(equipment, s, f);
         }
         node.status({ 'fill': 'green', 'shape': 'dot', 'text': equipment + ' - ' + (s.status.jet_label || '') });
         sendNext(equipment);
@@ -2915,16 +3071,20 @@
                 'queue': [],
                 'pending': null,
                 'rx': [],
+                'rxlog': [],
                 'open': false,
                 'cycle': 0,
                 'sent': { },
-                'status': { 'ip': targets[equipment], 'online': false }
+                'nochk': false,
+                'missed': { },
+                'skip': { },
+                'status': { 'ip': targets[equipment], 'online': false, 'nak': { } }
             };
         }
         let s = sessions[equipment];
 
-        // previous cycle not finished
-        if (s.pending !== null || s.queue.length > 0) {
+        // being polled or already waiting for its turn
+        if (run.active === equipment || run.waiting.includes(equipment)) {
             continue;
         }
 
@@ -2933,23 +3093,16 @@
             continue;
         }
 
-        s.open = true;
-        s.cycle++;
-        enqueue(s, 0x14);                        // jet, print, warnings
-        enqueue(s, 0x08);                        // total print count
-        enqueue(s, 0x1F);                        // current message
-        enqueue(s, 0x8D, new Array(16).fill(0)); // current message print count
-        if (s.cycle % SLOW === 1) {
-            enqueue(s, 0x98);                    // serial number
-            enqueue(s, 0x0E);                    // printer clock
-            enqueue(s, 0x30);                    // system times
-            enqueue(s, 0x9B);                    // consumables
-            enqueue(s, 0xA3);                    // current events (8800/8900, NAK on 7900)
-        }
-        sendNext(equipment);
+        run.waiting.push(equipment);
     }
 
-    node.status({ 'fill': 'blue', 'shape': 'ring', 'text': Object.keys(targets).length + ' Linx' });
+    // a printer polled but without session (removed meanwhile)
+    if (run.active !== null && !sessions[run.active]) {
+        run.active = null;
+    }
+    next();
+
+    node.status({ 'fill': 'blue', 'shape': 'ring', 'text': Object.keys(targets).length + ' Linx' + (run.active ? ' - ' + run.active : '') });
 
     return;
   outputs: 2
@@ -2963,6 +3116,7 @@
     }
     context.set('timers', { });
     context.set('sessions', { });
+    context.set('run', { 'active': null, 'waiting': [] });
   libs: []
   x: 330
   'y': 1940
@@ -3046,6 +3200,7 @@
   'y': 1820
   wires:
     - - 29de1fc14e638dde
+      - 7c3e9a51d2b64f08
 - id: 29de1fc14e638dde
   type: debug
   z: 135b7308617dad08
@@ -3062,6 +3217,26 @@
   x: 740
   'y': 1820
   wires: []
+- id: 7c3e9a51d2b64f08
+  type: change
+  z: 135b7308617dad08
+  g: 13b89ff228831775
+  name: tcp error
+  rules:
+    - t: set
+      p: linxError
+      pt: msg
+      to: 'true'
+      tot: bool
+  action: ''
+  property: ''
+  from: ''
+  to: ''
+  reg: false
+  x: 950
+  'y': 1820
+  wires:
+    - - 01170d92005d6d64
 - id: bfa660718e9c55bd
   type: link in
   z: 135b7308617dad08
@@ -3079,37 +3254,22 @@
   z: 135b7308617dad08
   g: 13b89ff228831775
   name: info
-  func: >
+  func: |
     // Linx device information
-
-    if (typeof msg.payload?.entity !== 'string' ||
-    msg.payload.entity.split('|')[0] !== 'linx') {
+    if (typeof msg.payload?.entity !== 'string' || msg.payload.entity.split('|')[0] !== 'linx') {
 
         return;
     }
 
-
     const equipment = msg.payload.entity.split('|')[1];
-
     const st = global.get('linx["' + equipment + '"]');
-
     const ip = global.get('kernel.linx["' + equipment + '"]') || '-';
-
     const name = global.get('kernel.equipment["' + equipment + '"]') || '';
-
-    const duration = (s) => typeof s === 'number' ? Math.floor(s / 3600) + ' h '
-    + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' min' : '-';
-
-    const list = (l) => Array.isArray(l) && l.length > 0 ? l.join(', ') :
-    'Aucun';
-
-    const line = (label, value) => '<strong>' + label + ': </strong>' + (typeof
-    value === 'undefined' || value === null || value === '' ? '-' : value) + '
-    <br />\n';
-
+    const duration = (s) => typeof s === 'number' ? Math.floor(s / 3600) + ' h ' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ' min' : '-';
+    const list = (l) => Array.isArray(l) && l.length > 0 ? l.join(', ') : 'Aucun';
+    const line = (label, value) => '<strong>' + label + ': </strong>' + (typeof value === 'undefined' || value === null || value === '' ? '-' : value) + ' <br />\n';
 
     msg.topic = '';
-
     msg.notice =
         line('Modèle', global.get('describe.model.linx')) +
         line('Equipement', name + ' (' + equipment + ')') +
@@ -3118,11 +3278,17 @@
     if (typeof st !== 'object') {
         msg.notice += 'Aucune information disponible';
     } else if (!st.online) {
+        // diagnostic of the last poll
+        const diag = st.diag || { };
         msg.notice +=
             line('Etat', 'Hors ligne') +
             line('Erreur', st.error) +
+            line('Commande sans réponse', diag.command) +
+            line('Reçu du Linx', st.diag ? (diag.received || 'Rien') : '') +
+            line('Erreur TCP', diag.tcp) +
             line('Dernière tentative', new Date(st.date).toLocaleString('fr-FR'));
     } else {
+        const nak = st.nak || { };
         msg.notice +=
             line('N° de série', st.serial) +
             line('Jet', st.jet_label) +
@@ -3137,14 +3303,15 @@
             line('Temps de jet', typeof st.jettime === 'number' ? st.jettime + ' h' : '-') +
             line('Maintenance dans', typeof st.servicetime === 'number' ? st.servicetime + ' h' + (st.servicetime < (Number(global.get('kernel.app.linxlimit')) || 500) ? ' (seuil atteint)' : '') : '-') +
             line('Horloge imprimante', st.clock) +
+            (st.checksum === false ? line('Checksum RCI', 'désactivé sur le Linx (réponses acceptées sans checksum)') : '') +
+            (Array.isArray(st.skipped) && st.skipped.length > 0 ? line('Commandes ignorées (jamais de réponse)', st.skipped.join(', ')) : '') +
+            (Object.keys(nak).length > 0 ? line('Commandes refusées (NAK)', Object.keys(nak).map((c) => c + ' : code ' + nak[c]).join(', ')) : '') +
+            (typeof st.badchecksum === 'number' ? line('Réponses avec checksum faux', st.badchecksum) : '') +
             line('Mise à jour', new Date(st.date).toLocaleString('fr-FR'));
     }
 
-
     // UI notice
-
     msg = await node.linkcall('ui - notice', msg);
-
 
     return msg;
   outputs: 1

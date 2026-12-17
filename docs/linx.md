@@ -2,7 +2,7 @@
 
 [← Back to contents](README.md)
 
-Linx continuous inkjet printers (5900, 7900, 8800, 8900 series, CJ400, Linx 10) can be read over the network with the Linx Remote Communications Interface (RCI), on TCP port 29043. The application polls each printer every 30 seconds; a printer that does not answer is polled again after one minute, on a new connection.
+Linx continuous inkjet printers (5900, 7900, 8800, 8900 series, CJ400, Linx 10) can be read over the network with the Linx Remote Communications Interface (RCI), on TCP port 29043. The application polls each printer every 30 seconds, one printer at a time: it connects, reads the printer, then closes the connection before the next printer, so a single connection is open at once (some network equipments limit the number of simultaneous connections). A printer that does not answer is polled again after one minute.
 
 ## On the printer
 
@@ -62,6 +62,25 @@ Click a row to see the full information of the printer: serial number, jet and p
 ![Linx information](images/linx-notice.png)
 
 The same information is available from the Devices list.
+
+## Unreachable printer
+
+A printer answers only one RCI connection at a time: while the application reads it, another tool (or a second instance of the application) gets no answer from it.
+
+The application is tolerant with printer settings:
+
+- a printer with the RCI checksum disabled is accepted, its information shows *Checksum RCI: désactivé*,
+- a request that a printer never answers, while it answers the others, is skipped after two polls and listed in its information (*Commandes ignorées*); requests refused by the printer (NAK) are listed with their code.
+
+When a printer is offline, its information shows what happened on the last poll:
+
+| Line | Meaning |
+|---|---|
+| Commande sans réponse | Request left without answer for 3 seconds |
+| Reçu du Linx | Bytes received from the printer for this request, *Rien* when nothing came back |
+| Erreur TCP | Connection error: *ECONNREFUSED* (RCI over Ethernet disabled), *EHOSTUNREACH* or *ETIMEDOUT* (network, firewall) |
+
+*Rien* received without TCP error means the connection is open but the printer does not speak: RCI over Ethernet settings, or another RCI client already connected to the printer.
 
 ## In the Detail page
 
