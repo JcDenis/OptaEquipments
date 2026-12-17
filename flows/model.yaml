@@ -2513,6 +2513,10 @@
     //     printer offline,
     //   - an offline printer keeps the unanswered command, the bytes received and the
     //     TCP error in its status (shown in the printer information).
+    //
+    // Printers are polled one at a time: connection, requests, then the connection is
+    // closed before polling the next printer. A single TCP session is open at once,
+    // network equipments limiting the simultaneous sessions do not block printers.
     // Outputs:
     //   1 : to "tcp request"
     //   2 : kernel messages (watchdog and states)
@@ -2681,6 +2685,9 @@
     context.set('sessions', sessions);
     let timers = context.get('timers') || { };
     context.set('timers', timers);
+    // round of the poll: printer being polled and printers waiting for their turn
+    let run = context.get('run') || { 'active': null, 'waiting': [] };
+    context.set('run', run);
 
     function enqueue(s, cmd, data) {
         // command skipped (never answered by this printer)
@@ -2869,6 +2876,7 @@
             if (s.open) {
                 s.open = false;
                 publish(equipment, s);
+                done(equipment);
             }
 
             return;
@@ -2935,8 +2943,7 @@
             'tcp': s.tcperror || ''
         };
         s.retry = Date.now() + RETRY;
-        // close the TCP connection, the next poll opens a new one (dead connection, printer restarted)
-        node.send([{ 'reset': s.host + ':' + PORT }, null]);
+        // end of the cycle, done() closes the TCP connection
         sendNext(equipment);
     }
 
@@ -2944,10 +2951,60 @@
         clearTimeout(timers[equipment]);
         delete timers[equipment];
         global.set('linx["' + equipment + '"]', undefined);
+        run.waiting = run.waiting.filter((e) => e !== equipment);
+        if (run.active === equipment) {
+            run.active = null;
+        }
         if (sessions[equipment]) {
             // close the TCP connection
             node.send([{ 'reset': sessions[equipment].host + ':' + PORT }, null]);
             delete sessions[equipment];
+        }
+    }
+
+    // Start the poll cycle of a printer, return false when it can not start
+    function start(equipment) {
+        let s = sessions[equipment];
+        if (!s || s.pending !== null || s.queue.length > 0) {
+            return false;
+        }
+        s.open = true;
+        s.cycle++;
+        s.answered = false;
+        s.missedcycle = false;
+        enqueue(s, 0x14);                        // jet, print, warnings
+        enqueue(s, 0x08);                        // total print count
+        enqueue(s, 0x1F);                        // current message
+        enqueue(s, 0x8D, new Array(16).fill(0)); // current message print count
+        if (s.cycle % SLOW === 1) {
+            enqueue(s, 0x98);                    // serial number
+            enqueue(s, 0x0E);                    // printer clock
+            enqueue(s, 0x30);                    // system times
+            enqueue(s, 0x9B);                    // consumables
+            enqueue(s, 0xA3);                    // current events (8800/8900, NAK on 7900)
+        }
+        run.active = equipment;
+        sendNext(equipment);
+
+        return true;
+    }
+
+    // End of the cycle of a printer: close its TCP connection, poll the next printer
+    function done(equipment) {
+        if (run.active !== equipment) {
+            return;
+        }
+        run.active = null;
+        if (sessions[equipment]) {
+            node.send([{ 'reset': sessions[equipment].host + ':' + PORT }, null]);
+        }
+        next();
+    }
+
+    // Poll the next waiting printer, one printer at a time
+    function next() {
+        while (run.active === null && run.waiting.length > 0) {
+            start(run.waiting.shift());
         }
     }
 
@@ -3026,8 +3083,8 @@
         }
         let s = sessions[equipment];
 
-        // previous cycle not finished
-        if (s.pending !== null || s.queue.length > 0) {
+        // being polled or already waiting for its turn
+        if (run.active === equipment || run.waiting.includes(equipment)) {
             continue;
         }
 
@@ -3036,25 +3093,16 @@
             continue;
         }
 
-        s.open = true;
-        s.cycle++;
-        s.answered = false;
-        s.missedcycle = false;
-        enqueue(s, 0x14);                        // jet, print, warnings
-        enqueue(s, 0x08);                        // total print count
-        enqueue(s, 0x1F);                        // current message
-        enqueue(s, 0x8D, new Array(16).fill(0)); // current message print count
-        if (s.cycle % SLOW === 1) {
-            enqueue(s, 0x98);                    // serial number
-            enqueue(s, 0x0E);                    // printer clock
-            enqueue(s, 0x30);                    // system times
-            enqueue(s, 0x9B);                    // consumables
-            enqueue(s, 0xA3);                    // current events (8800/8900, NAK on 7900)
-        }
-        sendNext(equipment);
+        run.waiting.push(equipment);
     }
 
-    node.status({ 'fill': 'blue', 'shape': 'ring', 'text': Object.keys(targets).length + ' Linx' });
+    // a printer polled but without session (removed meanwhile)
+    if (run.active !== null && !sessions[run.active]) {
+        run.active = null;
+    }
+    next();
+
+    node.status({ 'fill': 'blue', 'shape': 'ring', 'text': Object.keys(targets).length + ' Linx' + (run.active ? ' - ' + run.active : '') });
 
     return;
   outputs: 2
@@ -3068,6 +3116,7 @@
     }
     context.set('timers', { });
     context.set('sessions', { });
+    context.set('run', { 'active': null, 'waiting': [] });
   libs: []
   x: 330
   'y': 1940

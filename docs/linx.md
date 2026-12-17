@@ -2,7 +2,7 @@
 
 [← Back to contents](README.md)
 
-Linx continuous inkjet printers (5900, 7900, 8800, 8900 series, CJ400, Linx 10) can be read over the network with the Linx Remote Communications Interface (RCI), on TCP port 29043. The application polls each printer every 30 seconds; a printer that does not answer is polled again after one minute, on a new connection.
+Linx continuous inkjet printers (5900, 7900, 8800, 8900 series, CJ400, Linx 10) can be read over the network with the Linx Remote Communications Interface (RCI), on TCP port 29043. The application polls each printer every 30 seconds, one printer at a time: it connects, reads the printer, then closes the connection before the next printer, so a single connection is open at once (some network equipments limit the number of simultaneous connections). A printer that does not answer is polled again after one minute.
 
 ## On the printer
 
@@ -65,7 +65,7 @@ The same information is available from the Devices list.
 
 ## Unreachable printer
 
-A printer answers only one RCI connection at a time: while the application is connected, another tool (or a second instance of the application) gets no answer from it.
+A printer answers only one RCI connection at a time: while the application reads it, another tool (or a second instance of the application) gets no answer from it.
 
 The application is tolerant with printer settings:
 
