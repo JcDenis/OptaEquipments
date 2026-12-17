@@ -63,6 +63,25 @@ Click a row to see the full information of the printer: serial number, jet and p
 
 The same information is available from the Devices list.
 
+## Unreachable printer
+
+A printer answers only one RCI connection at a time: while the application is connected, another tool (or a second instance of the application) gets no answer from it.
+
+The application is tolerant with printer settings:
+
+- a printer with the RCI checksum disabled is accepted, its information shows *Checksum RCI: désactivé*,
+- a request that a printer never answers, while it answers the others, is skipped after two polls and listed in its information (*Commandes ignorées*); requests refused by the printer (NAK) are listed with their code.
+
+When a printer is offline, its information shows what happened on the last poll:
+
+| Line | Meaning |
+|---|---|
+| Commande sans réponse | Request left without answer for 3 seconds |
+| Reçu du Linx | Bytes received from the printer for this request, *Rien* when nothing came back |
+| Erreur TCP | Connection error: *ECONNREFUSED* (RCI over Ethernet disabled), *EHOSTUNREACH* or *ETIMEDOUT* (network, firewall) |
+
+*Rien* received without TCP error means the connection is open but the printer does not speak: RCI over Ethernet settings, or another RCI client already connected to the printer.
+
 ## In the Detail page
 
 Labels are adapted for a Linx printer. The rate charts and the Programs group are hidden: a printer is polled, so the application does not record each print.
