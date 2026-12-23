@@ -20,7 +20,6 @@
     - 21c5bb46d1224264
     - 0e9c3ca7f24bc8dc
     - 4a798d15562c1309
-    - 0cbca936c25fa514
     - f4f846fcf380110e
     - beac0cb54e4ebf07
     - bade08026654ecc9
@@ -111,67 +110,107 @@
   'y': 180
   wires: []
 - id: d0bfea36099bd97c
-  type: ui-table
+  type: ui-template
   z: 51c4b2897d2c318c
   g: 744a665a3304c311
   group: 09b574b24dc3ba17
-  name: period - table - fr
-  label: ''
+  page: ''
+  ui: ''
+  name: period - table
   order: 2
   width: 0
   height: 0
-  maxrows: 0
+  head: ''
+  format: |-
+    <template>
+        <div class="oe-sched" v-if="groups.length">
+            <div class="oe-sched-group" v-for="group in groups" :key="group.sid">
+                <div class="oe-sched-title">{{ group.name }}</div>
+                <table class="oe-table">
+                    <thead>
+                        <tr>
+                            <th class="text-left">{{ labels.line }}</th>
+                            <th class="text-center" v-for="slot in group.slots" :key="slot.id" :title="slot.title">{{ slot.label }}</th>
+                            <th class="text-center">{{ labels.auto }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="row in group.rows" :key="row.line">
+                            <td class="oe-sched-line" @click="send({ payload: { action: 'row', line: row.line, plant: row.plant } })">{{ row.line_name }}</td>
+                            <td class="text-center" v-for="slot in group.slots" :key="slot.id">
+                                <v-btn size="small" variant="flat" :color="row.cells[slot.id] ? colors.on : colors.off" @click="send({ payload: { action: 'toggle', line: row.line, slot: slot.id } })">{{ row.cells[slot.id] ? labels.enable : labels.disable }}</v-btn>
+                            </td>
+                            <td class="text-center">
+                                <v-btn size="small" variant="flat" :disabled="!can_auto" :color="row.auto ? colors.on : colors.off" @click="send({ payload: { action: 'auto', line: row.line } })">{{ row.auto ? labels.auto_on : labels.auto_off }}</v-btn>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <script>
+    export default {
+        computed: {
+            data() {
+                return (this.msg && typeof this.msg.payload === 'object' && this.msg.payload !== null) ? this.msg.payload : { };
+            },
+            groups() {
+                return Array.isArray(this.data.groups) ? this.data.groups : [];
+            },
+            labels() {
+                return this.data.labels || { };
+            },
+            colors() {
+                return this.data.colors || { 'on': 'green', 'off': 'red' };
+            },
+            can_auto() {
+                return this.data.can_auto === true;
+            }
+        }
+    }
+    </script>
+
+    <style>
+    .oe-sched-group {
+        margin-bottom: 1.2em;
+    }
+    .oe-sched-title {
+        font-weight: 600;
+        font-size: 1.1em;
+        color: rgb(var(--v-theme-primary));
+        margin: 0.3em 0;
+    }
+    .oe-sched-line {
+        cursor: pointer;
+    }
+    .oe-sched-line:hover {
+        text-decoration: underline;
+    }
+    .oe-sched .v-btn {
+        min-width: 3em;
+        color: #ffffff !important;
+    }
+    .oe-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .oe-table th,
+    .oe-table td {
+        padding: 0.3em 0.5em;
+        border-bottom: 1px solid var(--oe-lit);
+    }
+    .oe-table thead th {
+        background: var(--oe-lit);
+        color: var(--oe-text);
+        font-weight: 600;
+    }
+    </style>
+  storeOutMessages: true
   passthru: false
-  autocols: false
-  showSearch: false
-  deselect: true
-  selectionType: click
-  columns:
-    - title: Ligne
-      key: line_name
-      keyType: key
-      type: text
-      width: ''
-      align: start
-    - title: Matin
-      key: tm
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Après-midi
-      key: ta
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Nuit
-      key: tn
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Journée
-      key: td
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Samedi
-      key: ts
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Automatique
-      key: todisable_name
-      keyType: key
-      type: button
-      width: ''
-      align: center
-  mobileBreakpoint: sm
-  mobileBreakpointType: defaults
-  action: replace
+  resendOnRefresh: true
+  templateScope: local
   className: ''
   x: 740
   'y': 240
@@ -233,73 +272,6 @@
   x: 1075
   'y': 300
   wires: []
-- id: 0cbca936c25fa514
-  type: ui-table
-  z: 51c4b2897d2c318c
-  g: 744a665a3304c311
-  group: 09b574b24dc3ba17
-  name: period - table - en
-  label: ''
-  order: 3
-  width: 0
-  height: 0
-  maxrows: 0
-  passthru: false
-  autocols: false
-  showSearch: false
-  deselect: true
-  selectionType: click
-  columns:
-    - title: Line
-      key: line_name
-      keyType: key
-      type: text
-      width: ''
-      align: start
-    - title: Morning
-      key: tm
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Afternoon
-      key: ta
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Night
-      key: tn
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Day
-      key: td
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Saturday
-      key: ts
-      keyType: key
-      type: button
-      width: ''
-      align: center
-    - title: Automatic
-      key: todisable_name
-      keyType: key
-      type: button
-      width: ''
-      align: start
-  mobileBreakpoint: sm
-  mobileBreakpointType: defaults
-  action: replace
-  className: ''
-  x: 750
-  'y': 300
-  wires:
-    - - 88105ea3fcd56b54
 - id: f4f846fcf380110e
   type: ui-text
   z: 51c4b2897d2c318c
@@ -542,69 +514,124 @@
   func: |-
     if (msg.enabled !== true) {
         // page is disabled
+        msg.payload = { 'groups': [ ] };
 
-        return [ msg, msg ];
+        return msg;
     }
 
-    msg.payload = [ ];
-
-    let i = 0;
-
-    const enable = msg.dictionary.period.enable || '►';
-    const disable = msg.dictionary.period.disable || 'X';
-    const periods = { 'm': 0, 'a': 0, 'n': 0, 'd': 0, 's': 0 };
     const plant = global.get('form["' + msg.hmi.id + '"]["plant"]') || '';
     const lines = global.get('kernel.lines') || { };
     const states = global.get('kernel.state') || { };
+    const equipments = global.get('kernel.equipments') || { };
+    const teams = global.get('kernel.team') || { };
+    const schedules = global.get('kernel.schedule') || { };
+    const lineschedules = global.get('kernel.lineschedule') || { };
+    const words = msg.dictionary.option_schedule || { };
+    const days = (words.days || 'Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(',');
 
-    for (const line in lines) {
-        if (lines[line] === plant) {
-            let row = {};
-
-            for (const state in states) {
-                let ssplit = state.split('|');
-                if (line === global.get('kernel.equipments["' + ssplit[0] + '"]')
-                    && [ 'heatswitch', 'heatlink', 'heattoggle', 'heatpulse' ].includes(ssplit[1])
-                ) {
-                    row.equipment = ssplit[0];
-                    row.component = ssplit[1];
-                    row.plant = plant;
-                    row.plant_name = global.get('kernel.plant["' + row.plant + '"]') || '';
-                    row.line = line;
-                    row.line_name = global.get('kernel.line["' + row.line + '"]') || '';
-                    row.line_full = row.line_name + '( ' + row.line + ')';
-                    row.todisable = global.get('kernel.disabled["' + row.line + '"]') === true ? false : true;
-                    row.todisable_name = row.todisable ? enable : disable;
-
-                    let period = global.get('kernel.period["' + row.line + '"]') || '';
-                    for (const team in periods) {
-                        row[team] = period.match((new RegExp('(' + team + ')'))) !== null ? 1 : 0;
-                        row["t" + team] = row[team] === 1 ? enable : disable;
-                    }
-
-                    msg.payload[i++] = row; 
-
-                    break;
-                }
+    // Slots of a schedule type: plant teams then free slots (ids 1 to 4)
+    const slotsOf = (schedule) => {
+        let slots = [ ];
+        for (const team of (Array.isArray(schedule.teams) ? schedule.teams : [])) {
+            if (typeof teams[plant + '|' + team] === 'string') {
+                slots.push({
+                    'id': team,
+                    'label': msg.dictionary.option_team[team] || team,
+                    'title': teams[plant + '|' + team].split('|').join(' - ')
+                });
             }
         }
+        (Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).forEach((slot, i) => {
+            if (!slot || !Array.isArray(slot.days)) {
+
+                return;
+            }
+            const when = (slot.days || []).map(d => days[d] || d).join(' ') + ' ' + slot.start + ' - ' + slot.end;
+            slots.push({
+                'id': String(i + 1),
+                'label': (typeof slot.name === 'string' && slot.name !== '') ? slot.name : when,
+                'title': when
+            });
+        });
+
+        return slots;
+    };
+
+    let groups = { };
+
+    for (const line in lines) {
+        if (lines[line] !== plant) {
+
+            continue;
+        }
+
+        // only lines with a heat component
+        let equipment = '';
+        for (const state in states) {
+            let ssplit = state.split('|');
+            if (equipments[ssplit[0]] === line && [ 'heatswitch', 'heatlink', 'heattoggle', 'heatpulse' ].includes(ssplit[1])) {
+                equipment = ssplit[0];
+
+                break;
+            }
+        }
+        if (equipment === '') {
+
+            continue;
+        }
+
+        const sid = typeof schedules[plant + '|' + lineschedules[line]] === 'object' ? lineschedules[line] : '';
+        if (typeof groups[sid] !== 'object') {
+            groups[sid] = sid === ''
+                ? { 'sid': '', 'name': words.none || 'No schedule', 'slots': [ ], 'rows': [ ] }
+                : { 'sid': sid, 'name': schedules[plant + '|' + sid].name || sid, 'slots': slotsOf(schedules[plant + '|' + sid]), 'rows': [ ] };
+        }
+
+        const period = String(global.get('kernel.period["' + line + '"]') || '');
+        let row = {
+            'plant': plant,
+            'line': line,
+            'line_name': global.get('kernel.line["' + line + '"]') || line,
+            'equipment': equipment,
+            'auto': global.get('kernel.disabled["' + line + '"]') !== true,
+            'cells': { }
+        };
+        for (const slot of groups[sid].slots) {
+            row.cells[slot.id] = period.includes(slot.id);
+        }
+        groups[sid].rows.push(row);
     }
 
-    // sort
-    if (i > 0) {
+    // Sort: types by name (lines without type last), lines by name
+    let list = Object.values(groups).sort((a, b) => a.sid === '' ? 1 : (b.sid === '' ? -1 : a.name.localeCompare(b.name)));
+    for (const group of list) {
+        group.rows.sort((a, b) => a.line_name.localeCompare(b.line_name));
+    }
+
+    msg.payload = {
+        'groups': list,
+        'can_auto': [ 'rt', 'admin' ].includes(msg.hmi.level),
+        'colors': {
+            'on': msg.dictionary.option_color.on,
+            'off': msg.dictionary.option_color.off
+        },
+        'labels': {
+            'line': msg.hmi.lang === 'fr' ? 'Ligne' : 'Line',
+            'auto': msg.hmi.lang === 'fr' ? 'Automatique' : 'Automatic',
+            'auto_on': msg.dictionary.period.auto || 'Auto',
+            'auto_off': msg.dictionary.period.manual || 'Manual',
+            'enable': msg.dictionary.period.enable || '►',
+            'disable': msg.dictionary.period.disable || 'X'
+        }
+    };
+
+    if (list.length > 0) {
         msg.class = '';
         msg.enabled = true;
-        msg.payload.sort((a, b) => a.line_full.localeCompare(b.line_full));
     }
 
-    // lang
-    if (msg.hmi.lang === 'fr') {
-
-        return [ msg, null ];
-    }
-
-    return [ null, msg ];
-  outputs: 2
+    return msg;
+  outputs: 1
   timeout: 0
   noerr: 0
   initialize: ''
@@ -614,7 +641,6 @@
   'y': 240
   wires:
     - - d0bfea36099bd97c
-    - - 0cbca936c25fa514
 - id: 88105ea3fcd56b54
   type: function
   z: 51c4b2897d2c318c
@@ -635,30 +661,14 @@
         'enabled': true
     };
 
-    if (msg.action === 'button_click') {
-        if (global.get('describe.pages.period.level["' + msg.hmi.level + '"]') === true) {
-            if (msg.column === 'todisable_name') {
-                // kernel.disabled
-                newMsg['kernel'] = {
-                    'type': 'disabled',
-                    'entity': msg.payload.line,
-                    'value': msg.payload.todisable,
-                    'loop': false
-                };
+    const action = msg.payload?.action || '';
+    const line = String(msg.payload?.line || '');
 
-                return [ newMsg, null ];
-            } else {
-                // kernel.period
-                newMsg['kernel'] = {
-                    'type': 'period',
-                    'entity': msg.payload.line,
-                    'value': (msg.column === 'tm' ? (msg.payload.m === 1 ? '' : 'm') : msg.payload.m === 1 ? 'm' : '') + (msg.column === 'ta' ? (msg.payload.a === 1 ? '' : 'a') : msg.payload.a === 1 ? 'a' : '') + (msg.column === 'tn' ? (msg.payload.n === 1 ? '' : 'n') : msg.payload.n === 1 ? 'n' : '') + (msg.column === 'td' ? (msg.payload.d === 1 ? '' : 'd') : msg.payload.d === 1 ? 'd' : '') + (msg.column === 'ts' ? (msg.payload.s === 1 ? '' : 's') : msg.payload.s === 1 ? 's' : ''),
-                    'loop': false
-                };
-
-                return [ newMsg, null ];
-            }
-        } else {
+    if (action === 'toggle' || action === 'auto') {
+        if (global.get('describe.pages.period.level["' + msg.hmi.level + '"]') !== true
+            // Automatic / manual is reserved to technical managers and administrators
+            || (action === 'auto' && ![ 'rt', 'admin' ].includes(msg.hmi.level))
+        ) {
             // UI notice
             msg.notice = msg.dictionary.option_notice.level_fail;
             msg = await node.linkcall('ui - notice', msg);
@@ -666,12 +676,56 @@
             return;
         }
 
-    } else if (msg.action === 'row_click') {
+        const plant = global.get('kernel.lines["' + line + '"]');
+        if (typeof plant !== 'string') {
+
+            return;
+        }
+
+        if (action === 'auto') {
+            // kernel.disabled
+            newMsg['kernel'] = {
+                'type': 'disabled',
+                'entity': line,
+                'value': global.get('kernel.disabled["' + line + '"]') !== true,
+                'loop': false
+            };
+
+            return [ newMsg, null ];
+        }
+
+        // kernel.period: only slots of the line schedule type
+        const schedule = global.get('kernel.schedule["' + plant + '|' + global.get('kernel.lineschedule["' + line + '"]') + '"]');
+        if (typeof schedule !== 'object' || schedule === null) {
+
+            return;
+        }
+        const allowed = (Array.isArray(schedule.teams) ? schedule.teams : [])
+            .concat((Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).map((s, i) => (s && Array.isArray(s.days)) ? String(i + 1) : '').filter(Boolean));
+        const slot = String(msg.payload.slot || '');
+        if (!allowed.includes(slot)) {
+
+            return;
+        }
+
+        let period = String(global.get('kernel.period["' + line + '"]') || '').split('').filter(p => allowed.includes(p));
+        period = period.includes(slot) ? period.filter(p => p !== slot) : period.concat([ slot ]);
+
+        newMsg['kernel'] = {
+            'type': 'period',
+            'entity': line,
+            'value': allowed.filter(p => period.includes(p)).join(''),
+            'loop': false
+        };
+
+        return [ newMsg, null ];
+
+    } else if (action === 'row') {
         // Get memories
         let form = global.get('form'); // autoupdate
 
         form[msg.hmi.id]["plant"] = msg.payload.plant;
-        form[msg.hmi.id]["line"] = msg.payload.line;
+        form[msg.hmi.id]["line"] = line;
         form[msg.hmi.id]["equipment"] = '';
 
         newMsg.hmi.tab = global.get('describe.pages.detail.tab') || 0;
@@ -922,7 +976,9 @@
     // Register page dictionary
     msg.payload = {
         'en': {
-            'page': 'Programs'
+            'page': 'Programs',
+            'auto': 'Auto',
+            'manual': 'Manual'
         },
         'fr': {
             'page': 'Programmes',
@@ -930,6 +986,8 @@
             'disable': 'X',
             'state_title':'Etat actuel : ',
             'state_help':'► est activé,  X est désactivé',
+            'auto': 'Auto',
+            'manual': 'Manuel',
         }
     };
 

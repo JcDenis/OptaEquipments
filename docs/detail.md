@@ -44,7 +44,7 @@ The maintenance counters of the equipment, with the same colours and reset butto
 
 ### Programs
 
-The teams during which the line of the equipment is heated (see [Programs](programs.md)).
+The schedule type of the line of the equipment, and for each of its slots (teams and free slots) whether the line is heated, then the automatic mode (see [Programs](programs.md)).
 
 ### Historic
 

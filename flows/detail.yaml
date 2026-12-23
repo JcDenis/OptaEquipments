@@ -2147,38 +2147,14 @@
   deselect: true
   selectionType: none
   columns:
-    - title: Matin
-      key: m
+    - title: Créneau
+      key: slot
       keyType: key
-      type: color
+      type: text
       width: ''
-      align: center
-    - title: Après-midi
-      key: a
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Nuit
-      key: 'n'
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Journée
-      key: d
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Samedi
-      key: s
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Actif
-      key: disabled
+      align: start
+    - title: Programmé
+      key: state
       keyType: key
       type: color
       width: ''
@@ -3103,38 +3079,14 @@
   deselect: true
   selectionType: none
   columns:
-    - title: Morning
-      key: m
+    - title: Slot
+      key: slot
       keyType: key
-      type: color
+      type: text
       width: ''
-      align: center
-    - title: Afternoon
-      key: a
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Night
-      key: 'n'
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Day
-      key: d
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Saturday
-      key: s
-      keyType: key
-      type: color
-      width: ''
-      align: center
-    - title: Active
-      key: disabled
+      align: start
+    - title: Scheduled
+      key: state
       keyType: key
       type: color
       width: ''
@@ -3329,29 +3281,54 @@
             msg = await node.linkcall('ui - group', msg);
             msg = await node.linkcall('ui - latency', msg);
 
-            msg.payload = msg.dictionary.period.page || 'Period';
+            const plant = global.get('kernel.lines["' + line + '"]') || '';
+            const schedule = global.get('kernel.schedule["' + plant + '|' + global.get('kernel.lineschedule["' + line + '"]') + '"]');
+            const words = msg.dictionary.option_schedule || { };
+            const days = (words.days || 'Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(',');
+
+            msg.payload = (msg.dictionary.period.page || 'Period') + ' : ' + ((typeof schedule === 'object' && schedule !== null) ? (schedule.name || '') : (words.none || 'No schedule'));
             node.send([msg, null, null]);
 
-            msg.payload = {
-                'm': msg.dictionary.option_color.off,
-                'a': msg.dictionary.option_color.off,
-                'n': msg.dictionary.option_color.off,
-                'd': msg.dictionary.option_color.off,
-                's': msg.dictionary.option_color.off
-            };
-            for (const team in msg.payload) {
-                if (period.match((new RegExp('(' + team + ')'))) !== null) {
-                    msg.payload[team] = msg.dictionary.option_color.on;
+            // One row by slot of the line schedule type, then automatic mode
+            const on = msg.dictionary.option_color.on;
+            const off = msg.dictionary.option_color.off;
+            msg.payload = [ ];
+            if (typeof schedule === 'object' && schedule !== null) {
+                for (const team of (Array.isArray(schedule.teams) ? schedule.teams : [])) {
+                    const hours = global.get('kernel.team["' + plant + '|' + team + '"]');
+                    if (typeof hours === 'string') {
+                        msg.payload.push({
+                            'slot': (msg.dictionary.option_team[team] || team) + ' (' + hours.split('|').join(' - ') + ')',
+                            'state': period.includes(team) ? on : off
+                        });
+                    }
                 }
-            }
-            msg.payload.disabled = (global.get('kernel.disabled["' + line + '"]') || false) === true ? msg.dictionary.option_color.off : msg.dictionary.option_color.on;
+                (Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).forEach((slot, i) => {
+                    if (!slot || !Array.isArray(slot.days)) {
 
+                        return;
+                    }
+                    const when = (slot.days || []).map(d => days[d] || d).join(' ') + ' ' + slot.start + ' - ' + slot.end;
+                    msg.payload.push({
+                        'slot': (typeof slot.name === 'string' && slot.name !== '') ? slot.name + ' (' + when + ')' : when,
+                        'state': period.includes(String(i + 1)) ? on : off
+                    });
+                });
+            }
+            msg.payload.push({
+                'slot': msg.dictionary.period.auto || 'Auto',
+                'state': (global.get('kernel.disabled["' + line + '"]') || false) === true ? off : on
+            });
+
+            // Show the table of the user lang only
+            msg.class = '';
+            const hidden = { ...msg, 'payload': [ ], 'class': 'remove' };
             if (msg.hmi.lang === 'fr') {
 
-                return [ null, msg, null ];
+                return [ null, msg, hidden ];
             }
 
-            return [ null, null, msg ];
+            return [ null, hidden, msg ];
         }
     }
 

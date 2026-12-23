@@ -45,6 +45,10 @@
     - 931e83dea43a7cf9
     - de01b7bdff6e465a
     - cfab8a9a98e54e95
+    - a24b53a6bfb24c03
+    - 9c3be0de4f36578b
+    - 9bb5cee15cf92dfa
+    - 6be0ab6bcb599852
     - a9a840797469573f
     - e4709f79d028ec19
     - 97a2538ceb8b990d
@@ -655,50 +659,31 @@
   z: 05f6b695d75a73cf
   g: 97f10c211b33ee2e
   name: data
-  func: >-
+  func: |-
     // Wait ui update
-
     msg = await node.linkcall('ui - latency', msg);
-
 
     msg.line = msg.payload.line;
 
-
     // Title
-
     const title = global.get('kernel["line"]["' + msg.line + '"]') || '';
 
-
     msg.class = '';
-
     msg.enabled = true;
-
     msg.payload = title;
-
 
     node.send([ msg, null, null, null ]);
 
-
     // Get memories (for equipmenets)
-
     const equipments = global.get('kernel.equipments') || { }; // read
-
     const states = global.get('kernel.state') || { }; // read
-
     const meters = global.get('kernel.meter') || { }; // read
-
     const counters = global.get('kernel.counters') || { }; // read
-
     const definitions = global.get('kernel.counter') || { }; // read
-
     const families = global.get('kernel.families') || { }; // read
 
-
-    // Worst counter usage (in percent) by equipment, hidden counters are
-    ignored
-
+    // Worst counter usage (in percent) by equipment, hidden counters are ignored
     let worst = { };
-
     for (const entity in meters) {
         const esplit = entity.split('|');
         const msplit = String(meters[entity]).split('|');
@@ -720,11 +705,8 @@
         worst[esplit[0]] = Math.max(worst[esplit[0]] === undefined ? 0 : worst[esplit[0]], percent);
     }
 
-
     let c = 0;
-
     let child = [];
-
     for (const e in equipments) {
         if (equipments[e] !== msg.line) {
 
@@ -748,42 +730,43 @@
         };
     }
 
-
     msg.payload = child;
-
 
     node.send([ null, msg, null, null ]);
 
-
-    // Line
-
-    const split = (global.get('kernel.period["' + msg.line + '"]') ||
-    '').split('');
-
-    const periods = [ 'm', 'a', 'n', 'd', 's' ];
-
+    // Line: slots of its schedule type (plant teams then free slots 1 to 4)
+    const plant = global.get('kernel.lines["' + msg.line + '"]') || '';
+    const schedule = global.get('kernel.schedule["' + plant + '|' + global.get('kernel.lineschedule["' + msg.line + '"]') + '"]');
+    const steams = (typeof schedule === 'object' && schedule !== null && Array.isArray(schedule.teams)) ? schedule.teams : [];
+    const sslots = (typeof schedule === 'object' && schedule !== null && Array.isArray(schedule.slots)) ? schedule.slots.slice(0, 4) : [];
+    const split = String(global.get('kernel.period["' + msg.line + '"]') || '').split('');
+    const periods = [ 'm', 'a', 'n', 'd', 's', '1', '2', '3', '4' ];
 
     for (let i = 0; i < periods.length; i++) {
-        msg.period = periods[i];
+        const p = periods[i];
+        const free = (/^[1-4]$/.test(p) && sslots[Number(p) - 1] && Array.isArray(sslots[Number(p) - 1].days)) ? sslots[Number(p) - 1] : undefined;
+        const used = free !== undefined || (steams.includes(p) && typeof global.get('kernel.team["' + plant + '|' + p + '"]') === 'string');
+        msg.period = p;
+        msg.class = used ? '' : 'remove';
         msg.ui_update = {
-            'buttonColor': split.includes(periods[i]) ? msg.dictionary.option_color.on : msg.dictionary.option_color.off,
-            'label': msg.dictionary.option_team[periods[i]]
+            'buttonColor': split.includes(p) ? msg.dictionary.option_color.on : msg.dictionary.option_color.off,
+            'label': free !== undefined
+                ? ((typeof free.name === 'string' && free.name !== '') ? free.name : (msg.dictionary.option_schedule?.slot || 'Slot') + ' ' + p)
+                : (msg.dictionary.option_team[p] || p)
         }
         node.send([null, null, msg, null ]);
     }
+    msg.class = '';
 
-
-    // Disabled
-
+    // Disabled (automatic / manual reserved to technical managers and administrators)
     const disabled = global.get('kernel.disabled["' + msg.line + '"]') || false;
-
+    msg.enabled = [ 'rt', 'admin' ].includes(msg.hmi?.level);
     msg.ui_update = {
         'buttonColor': disabled ? msg.dictionary.option_color.off : msg.dictionary.option_color.on,
         'label': disabled ? (msg.dictionary.period.manual || 'Manual') : (msg.dictionary.period.auto || 'Auto')
     };
-
     node.send([null, null, null, msg ]);
-
+    msg.enabled = true;
 
     return;
   outputs: 4
@@ -806,7 +789,7 @@
   group: 7190b289663a174d
   name: map - detail - equipments
   label: ''
-  order: 8
+  order: 12
   width: 0
   height: 0
   maxrows: 0
@@ -918,16 +901,17 @@
   g: 97f10c211b33ee2e
   name: data
   func: |-
-    switch (msg.period) {
-        case 'm': node.send([msg, null, null, null, null ]); break;
-        case 'a': node.send([null, msg, null, null, null ]); break;
-        case 'n': node.send([null, null, msg, null, null ]); break;
-        case 'd': node.send([null, null, null, msg, null ]); break;
-        case 's': node.send([null, null, null, null, msg ]); break;
+    const outputs = [ 'm', 'a', 'n', 'd', 's', '1', '2', '3', '4' ];
+    const i = outputs.indexOf(msg.period);
+
+    if (i >= 0) {
+        let out = outputs.map(() => null);
+        out[i] = msg;
+        node.send(out);
     }
 
     return;
-  outputs: 5
+  outputs: 9
   timeout: 0
   noerr: 0
   initialize: ''
@@ -941,6 +925,10 @@
     - - 931e83dea43a7cf9
     - - de01b7bdff6e465a
     - - cfab8a9a98e54e95
+    - - a24b53a6bfb24c03
+    - - 9c3be0de4f36578b
+    - - 9bb5cee15cf92dfa
+    - - 6be0ab6bcb599852
 - id: 931e83dea43a7cf9
   type: ui-button
   z: 05f6b695d75a73cf
@@ -1053,7 +1041,7 @@
   group: 7190b289663a174d
   name: map - detail - auto
   label: ''
-  order: 7
+  order: 11
   width: '1'
   height: '1'
   emulateClick: false
@@ -1086,40 +1074,47 @@
   z: 05f6b695d75a73cf
   g: 97f10c211b33ee2e
   name: data
-  func: >-
+  func: |-
     if (typeof msg.line !== 'string' || msg.line === '') {
 
         return;
     }
 
+    // Get user from UI element (the one who clicks)
+    delete msg.hmi;
+    msg = await node.linkcall('kernel - hmi', msg);
 
-    const periods = (global.get('kernel.period["' + msg.line + '"]') ||
-    '').split('');
+    if (global.get('describe.pages.period.level["' + msg.hmi.level + '"]') !== true) {
+        msg.notice = msg.dictionary.option_notice.level_fail;
+        msg = await node.linkcall('ui - notice', msg);
 
-
-    if (periods.includes(msg.topic)) {
-        for (let i = 0; i < periods.length; i++) {
-            if (periods[i] === msg.topic) {
-                periods.splice(i, 1);
-            }
-        }
+        return;
     }
 
-    else {
-        periods.push(msg.topic)
+    // Only slots of the line schedule type
+    const plant = global.get('kernel.lines["' + msg.line + '"]') || '';
+    const schedule = global.get('kernel.schedule["' + plant + '|' + global.get('kernel.lineschedule["' + msg.line + '"]') + '"]');
+    if (typeof schedule !== 'object' || schedule === null) {
+
+        return;
+    }
+    const allowed = (Array.isArray(schedule.teams) ? schedule.teams : [])
+        .concat((Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).map((s, i) => (s && Array.isArray(s.days)) ? String(i + 1) : '').filter(Boolean));
+    if (!allowed.includes(msg.topic)) {
+
+        return;
     }
 
+    let periods = String(global.get('kernel.period["' + msg.line + '"]') || '').split('').filter(p => allowed.includes(p));
+    periods = periods.includes(msg.topic) ? periods.filter(p => p !== msg.topic) : periods.concat([ msg.topic ]);
 
-    global.set('kernel.period["' + msg.line + '"]', periods.join(''));
-
+    global.set('kernel.period["' + msg.line + '"]', allowed.filter(p => periods.includes(p)).join(''));
 
     delete msg.ui_update;
-
 
     msg.payload = {
         'line': msg.line
     };
-
 
     return msg;
   outputs: 1
@@ -1171,24 +1166,31 @@
   z: 05f6b695d75a73cf
   g: 97f10c211b33ee2e
   name: data
-  func: >-
+  func: |-
     if (typeof msg.line !== 'string' || msg.line === '') {
 
         return;
     }
 
+    // Get user from UI element (the one who clicks)
+    delete msg.hmi;
+    msg = await node.linkcall('kernel - hmi', msg);
 
-    global.set('kernel.disabled["' + msg.line + '"]',
-    !(global.get('kernel.disabled["' + msg.line + '"]') || false));
+    // Automatic / manual is reserved to technical managers and administrators
+    if (![ 'rt', 'admin' ].includes(msg.hmi.level)) {
+        msg.notice = msg.dictionary.option_notice.level_fail;
+        msg = await node.linkcall('ui - notice', msg);
 
+        return;
+    }
+
+    global.set('kernel.disabled["' + msg.line + '"]', !(global.get('kernel.disabled["' + msg.line + '"]') || false));
 
     delete msg.ui_update;
-
 
     msg.payload = {
         'line': msg.line
     };
-
 
     return msg;
   outputs: 1
@@ -1460,3 +1462,143 @@
   x: 270
   'y': 60
   wires: []
+- id: a24b53a6bfb24c03
+  type: ui-button
+  z: 05f6b695d75a73cf
+  g: 97f10c211b33ee2e
+  group: 7190b289663a174d
+  name: map - detail - 1
+  label: ''
+  order: 7
+  width: '2'
+  height: '1'
+  emulateClick: false
+  tooltip: ''
+  color: ''
+  bgcolor: ''
+  className: ''
+  icon: ''
+  iconPosition: left
+  payload: ''
+  payloadType: str
+  topic: '1'
+  topicType: str
+  buttonColor: ''
+  textColor: ''
+  iconColor: ''
+  enableClick: true
+  enablePointerdown: false
+  pointerdownPayload: ''
+  pointerdownPayloadType: str
+  enablePointerup: false
+  pointerupPayload: ''
+  pointerupPayloadType: str
+  x: 620
+  'y': 760
+  wires:
+    - - e4709f79d028ec19
+- id: 9c3be0de4f36578b
+  type: ui-button
+  z: 05f6b695d75a73cf
+  g: 97f10c211b33ee2e
+  group: 7190b289663a174d
+  name: map - detail - 2
+  label: ''
+  order: 8
+  width: '2'
+  height: '1'
+  emulateClick: false
+  tooltip: ''
+  color: ''
+  bgcolor: ''
+  className: ''
+  icon: ''
+  iconPosition: left
+  payload: ''
+  payloadType: str
+  topic: '2'
+  topicType: str
+  buttonColor: ''
+  textColor: ''
+  iconColor: ''
+  enableClick: true
+  enablePointerdown: false
+  pointerdownPayload: ''
+  pointerdownPayloadType: str
+  enablePointerup: false
+  pointerupPayload: ''
+  pointerupPayloadType: str
+  x: 620
+  'y': 800
+  wires:
+    - - e4709f79d028ec19
+- id: 9bb5cee15cf92dfa
+  type: ui-button
+  z: 05f6b695d75a73cf
+  g: 97f10c211b33ee2e
+  group: 7190b289663a174d
+  name: map - detail - 3
+  label: ''
+  order: 9
+  width: '2'
+  height: '1'
+  emulateClick: false
+  tooltip: ''
+  color: ''
+  bgcolor: ''
+  className: ''
+  icon: ''
+  iconPosition: left
+  payload: ''
+  payloadType: str
+  topic: '3'
+  topicType: str
+  buttonColor: ''
+  textColor: ''
+  iconColor: ''
+  enableClick: true
+  enablePointerdown: false
+  pointerdownPayload: ''
+  pointerdownPayloadType: str
+  enablePointerup: false
+  pointerupPayload: ''
+  pointerupPayloadType: str
+  x: 620
+  'y': 840
+  wires:
+    - - e4709f79d028ec19
+- id: 6be0ab6bcb599852
+  type: ui-button
+  z: 05f6b695d75a73cf
+  g: 97f10c211b33ee2e
+  group: 7190b289663a174d
+  name: map - detail - 4
+  label: ''
+  order: 10
+  width: '2'
+  height: '1'
+  emulateClick: false
+  tooltip: ''
+  color: ''
+  bgcolor: ''
+  className: ''
+  icon: ''
+  iconPosition: left
+  payload: ''
+  payloadType: str
+  topic: '4'
+  topicType: str
+  buttonColor: ''
+  textColor: ''
+  iconColor: ''
+  enableClick: true
+  enablePointerdown: false
+  pointerdownPayload: ''
+  pointerdownPayloadType: str
+  enablePointerup: false
+  pointerupPayload: ''
+  pointerupPayloadType: str
+  x: 620
+  'y': 880
+  wires:
+    - - e4709f79d028ec19

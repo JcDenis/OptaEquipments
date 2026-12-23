@@ -1279,7 +1279,6 @@
             "21c5bb46d1224264",
             "0e9c3ca7f24bc8dc",
             "4a798d15562c1309",
-            "0cbca936c25fa514",
             "f4f846fcf380110e",
             "beac0cb54e4ebf07",
             "bade08026654ecc9",
@@ -2241,6 +2240,10 @@
             "931e83dea43a7cf9",
             "de01b7bdff6e465a",
             "cfab8a9a98e54e95",
+            "a24b53a6bfb24c03",
+            "9c3be0de4f36578b",
+            "9bb5cee15cf92dfa",
+            "6be0ab6bcb599852",
             "a9a840797469573f",
             "e4709f79d028ec19",
             "97a2538ceb8b990d",
@@ -4982,6 +4985,21 @@
         "tab": ""
     },
     {
+        "id": "f7aa958f687966f6",
+        "type": "ui-group",
+        "name": "ui - group - tree - schedule",
+        "page": "5287a3b059e7b4ce",
+        "width": 6,
+        "height": 1,
+        "order": 16,
+        "showTitle": false,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default",
+        "tab": ""
+    },
+    {
         "id": "4f7ee409a7f084da",
         "type": "ui-group",
         "name": "ui - group - tree - day",
@@ -5217,6 +5235,7 @@
         "g": "216f821485a9eb19",
         "name": "kernel - loop",
         "links": [
+            "34c3911b9b1806f3",
             "28e25528291dd3e4",
             "301bb73805b7e405",
             "54fd1f2eca676e0d",
@@ -7049,7 +7068,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "4be0becb29998d3a",
         "name": "data",
-        "func": "// Backup and restore kernel to/from local file\n\nif (msg.boot === true) {\n    // Defautl structure\n    let structure = {\n        'app': { },\n        'state': { },\n        'plant': { },\n        'lines': { },\n        'line': { },\n        'equipment': { },\n        'equipments': '{ }',\n        'family': { },\n        'families': { },\n        'counter': { },\n        'counters': { },\n        'meter': { },\n        'device': { },\n        'reverse': {},\n        'disabled': { },\n        'period': { },\n        'team': { },\n        'day': { },\n        'tz': { },\n        'watchdog': { },\n        'link': { },\n        'alert': { },\n        'holiday': { },\n        'map': { },\n        'location': { },\n        'linx': { },\n        'gmao': { }\n    };\n    // on (re)boot, check kernel structure and load kernel backup\n    global.set('kernel', { ...structure, ...RED.util.cloneMessage(global.get('kernel_bk', 'file') || { }) }, 'default');\n    // and users sessions backup\n    global.set('user', RED.util.cloneMessage(global.get('user_bk', 'file') || { }), 'default');\n} else {\n    // on cron, write kernel to backup\n    global.set('kernel_bk', RED.util.cloneMessage(global.get('kernel', 'default') || { }), 'file');\n    // and users sessions\n    global.set('user_bk', RED.util.cloneMessage(global.get('user', 'default') || { }), 'file');\n}\n\ndelete msg.boot;\n\nreturn msg;",
+        "func": "// Backup and restore kernel to/from local file\n\nif (msg.boot === true) {\n    // Defautl structure\n    let structure = {\n        'app': { },\n        'state': { },\n        'plant': { },\n        'lines': { },\n        'line': { },\n        'equipment': { },\n        'equipments': '{ }',\n        'family': { },\n        'families': { },\n        'counter': { },\n        'counters': { },\n        'meter': { },\n        'device': { },\n        'reverse': {},\n        'disabled': { },\n        'period': { },\n        'schedule': { },\n        'lineschedule': { },\n        'team': { },\n        'day': { },\n        'tz': { },\n        'watchdog': { },\n        'link': { },\n        'alert': { },\n        'holiday': { },\n        'map': { },\n        'location': { },\n        'linx': { },\n        'gmao': { }\n    };\n    // on (re)boot, check kernel structure and load kernel backup\n    global.set('kernel', { ...structure, ...RED.util.cloneMessage(global.get('kernel_bk', 'file') || { }) }, 'default');\n    // Schedule types (once): a type \"Équipes\" with the 5 teams for each plant, given to all lines,\n    // so lines keep their current programs (kernel.period letters)\n    let kernel = global.get('kernel'); // autoupdate\n    if (kernel.app.schedule_init !== true) {\n        for (const plant in kernel.plant) {\n            if (!Object.keys(kernel.schedule).some(k => k.split('|')[0] === plant)) {\n                kernel.schedule[plant + '|e'] = {\n                    'name': 'Équipes',\n                    'teams': ['m', 'a', 'n', 'd', 's'],\n                    'slots': [ ]\n                };\n            }\n        }\n        for (const line in kernel.lines) {\n            if (typeof kernel.lineschedule[line] !== 'string' && typeof kernel.schedule[kernel.lines[line] + '|e'] === 'object') {\n                kernel.lineschedule[line] = 'e';\n            }\n        }\n        kernel.app.schedule_init = true;\n    }\n    // and users sessions backup\n    global.set('user', RED.util.cloneMessage(global.get('user_bk', 'file') || { }), 'default');\n} else {\n    // on cron, write kernel to backup\n    global.set('kernel_bk', RED.util.cloneMessage(global.get('kernel', 'default') || { }), 'file');\n    // and users sessions\n    global.set('user_bk', RED.util.cloneMessage(global.get('user', 'default') || { }), 'file');\n}\n\ndelete msg.boot;\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -7214,7 +7233,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "11d028449aaa105b",
         "name": "delete - plant",
-        "func": "msg.payload = msg.dictionary.option_notice.update_fail;\nmsg.success = false;\n\nif (msg.hmi.level !== 'admin') {\n    msg.payload = msg.dictionary.option_notice.level_fail;\n} else if (typeof msg.kernel.entity === 'string' && msg.kernel.type === 'plant') {\n    const plant = msg.kernel.entity;\n\n    // reserved plant and lines\n    msg.noline_plant = plant;\n    msg = await node.linkcall('kernel - noline', msg);\n    const noplant = msg.noline.plant;\n    const noline = msg.noline.lines[plant];\n    const target = msg.noline.lines[noplant];\n    delete msg.noline;\n\n    const send = (type, entity, value, del) => {\n        let kernel = {\n            'type': type,\n            'entity': entity,\n            'value': value,\n            'loop': false\n        };\n        if (del === true) {\n            kernel.delete = true;\n        }\n        node.send([{\n            'topic': '',\n            'payload': '',\n            'kernel': kernel\n        }]);\n    };\n\n    if (plant === noplant) {\n        msg.payload = msg.dictionary.option_notice.plant_reserved || msg.dictionary.option_notice.update_fail;\n    } else {\n        // move lines of the plant to the reserved plant\n        let moved = 0;\n        const lines = global.get('kernel.lines') || { };\n        for (const line in lines) {\n            if (lines[line] === plant && line !== noline) {\n                send('lines', line, noplant);\n                moved++;\n            }\n        }\n\n        // move equipments of the plant reserved line to the reserved plant reserved line\n        const equipments = global.get('kernel.equipments') || { };\n        for (const equipment in equipments) {\n            if (equipments[equipment] === noline) {\n                send('equipments', equipment, target);\n            }\n        }\n\n        // plant and its settings\n        for (const type of ['plant', 'map', 'tz', 'day', 'holiday']) {\n            if (typeof (global.get('kernel.' + type) || { })[plant] !== 'undefined') {\n                send(type, plant, '', true);\n            }\n        }\n        const teams = global.get('kernel.team') || { };\n        for (const team in teams) {\n            if (team.split('|')[0] === plant) {\n                send('team', team, '', true);\n            }\n        }\n\n        // reserved line of the plant\n        for (const type of ['lines', 'line', 'location', 'period', 'disabled']) {\n            if (typeof (global.get('kernel.' + type) || { })[noline] !== 'undefined') {\n                send(type, noline, '', true);\n            }\n        }\n\n        msg.payload = moved > 0\n            ? (msg.dictionary.option_notice.plant_moved || '%n line(s) moved to reserved plant').replace('%n', moved)\n            : msg.dictionary.option_notice.update_success;\n        msg.success = true;\n    }\n}\n\ndelete msg.kernel;\n\nreturn msg;",
+        "func": "msg.payload = msg.dictionary.option_notice.update_fail;\nmsg.success = false;\n\nif (msg.hmi.level !== 'admin') {\n    msg.payload = msg.dictionary.option_notice.level_fail;\n} else if (typeof msg.kernel.entity === 'string' && msg.kernel.type === 'plant') {\n    const plant = msg.kernel.entity;\n\n    // reserved plant and lines\n    msg.noline_plant = plant;\n    msg = await node.linkcall('kernel - noline', msg);\n    const noplant = msg.noline.plant;\n    const noline = msg.noline.lines[plant];\n    const target = msg.noline.lines[noplant];\n    delete msg.noline;\n\n    const send = (type, entity, value, del) => {\n        let kernel = {\n            'type': type,\n            'entity': entity,\n            'value': value,\n            'loop': false\n        };\n        if (del === true) {\n            kernel.delete = true;\n        }\n        node.send([{\n            'topic': '',\n            'payload': '',\n            'kernel': kernel\n        }]);\n    };\n\n    if (plant === noplant) {\n        msg.payload = msg.dictionary.option_notice.plant_reserved || msg.dictionary.option_notice.update_fail;\n    } else {\n        // move lines of the plant to the reserved plant\n        let moved = 0;\n        const lines = global.get('kernel.lines') || { };\n        for (const line in lines) {\n            if (lines[line] === plant && line !== noline) {\n                send('lines', line, noplant);\n                moved++;\n            }\n        }\n\n        // move equipments of the plant reserved line to the reserved plant reserved line\n        const equipments = global.get('kernel.equipments') || { };\n        for (const equipment in equipments) {\n            if (equipments[equipment] === noline) {\n                send('equipments', equipment, target);\n            }\n        }\n\n        // plant and its settings\n        for (const type of ['plant', 'map', 'tz', 'day', 'holiday']) {\n            if (typeof (global.get('kernel.' + type) || { })[plant] !== 'undefined') {\n                send(type, plant, '', true);\n            }\n        }\n        const teams = global.get('kernel.team') || { };\n        for (const team in teams) {\n            if (team.split('|')[0] === plant) {\n                send('team', team, '', true);\n            }\n        }\n        const schedules = global.get('kernel.schedule') || { };\n        for (const schedule in schedules) {\n            if (schedule.split('|')[0] === plant) {\n                send('schedule', schedule, '', true);\n            }\n        }\n\n        // reserved line of the plant\n        for (const type of ['lines', 'line', 'location', 'period', 'disabled', 'lineschedule']) {\n            if (typeof (global.get('kernel.' + type) || { })[noline] !== 'undefined') {\n                send(type, noline, '', true);\n            }\n        }\n\n        msg.payload = moved > 0\n            ? (msg.dictionary.option_notice.plant_moved || '%n line(s) moved to reserved plant').replace('%n', moved)\n            : msg.dictionary.option_notice.update_success;\n        msg.success = true;\n    }\n}\n\ndelete msg.kernel;\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -7279,7 +7298,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "11d028449aaa105b",
         "name": "delete - line",
-        "func": "msg.payload = msg.dictionary.option_notice.update_fail;\nmsg.success = false;\n\nif (msg.hmi.level !== 'admin' && msg.hmi.level !== 'rt') {\n    msg.payload = msg.dictionary.option_notice.level_fail;\n} else if (typeof msg.kernel.entity === 'string' && msg.kernel.type === 'line') {\n    const line = msg.kernel.entity;\n\n    // reserved lines\n    msg = await node.linkcall('kernel - noline', msg);\n    const reserved = Object.values(msg.noline.lines).includes(line);\n    const plant = (global.get('kernel.lines') || { })[line] || '';\n    const target = msg.noline.lines[plant] || msg.noline.lines[msg.noline.plant];\n    delete msg.noline;\n\n    const send = (type, entity, value, del) => {\n        let kernel = {\n            'type': type,\n            'entity': entity,\n            'value': value,\n            'loop': false\n        };\n        if (del === true) {\n            kernel.delete = true;\n        }\n        node.send([{\n            'topic': '',\n            'payload': '',\n            'kernel': kernel\n        }]);\n    };\n\n    if (reserved) {\n        msg.payload = msg.dictionary.option_notice.line_reserved || msg.dictionary.option_notice.update_fail;\n    } else {\n        // move equipments of the line to the reserved line of its plant\n        let moved = 0;\n        const equipments = global.get('kernel.equipments') || { };\n        for (const equipment in equipments) {\n            if (equipments[equipment] === line) {\n                send('equipments', equipment, target);\n                moved++;\n            }\n        }\n\n        // line and its settings\n        for (const type of ['lines', 'line', 'location', 'period', 'disabled']) {\n            if (typeof (global.get('kernel.' + type) || { })[line] !== 'undefined') {\n                send(type, line, '', true);\n            }\n        }\n\n        msg.payload = moved > 0\n            ? (msg.dictionary.option_notice.line_moved || '%n equipment(s) moved to reserved line').replace('%n', moved)\n            : msg.dictionary.option_notice.update_success;\n        msg.success = true;\n    }\n}\n\ndelete msg.kernel;\n\nreturn msg;",
+        "func": "msg.payload = msg.dictionary.option_notice.update_fail;\nmsg.success = false;\n\nif (msg.hmi.level !== 'admin' && msg.hmi.level !== 'rt') {\n    msg.payload = msg.dictionary.option_notice.level_fail;\n} else if (typeof msg.kernel.entity === 'string' && msg.kernel.type === 'line') {\n    const line = msg.kernel.entity;\n\n    // reserved lines\n    msg = await node.linkcall('kernel - noline', msg);\n    const reserved = Object.values(msg.noline.lines).includes(line);\n    const plant = (global.get('kernel.lines') || { })[line] || '';\n    const target = msg.noline.lines[plant] || msg.noline.lines[msg.noline.plant];\n    delete msg.noline;\n\n    const send = (type, entity, value, del) => {\n        let kernel = {\n            'type': type,\n            'entity': entity,\n            'value': value,\n            'loop': false\n        };\n        if (del === true) {\n            kernel.delete = true;\n        }\n        node.send([{\n            'topic': '',\n            'payload': '',\n            'kernel': kernel\n        }]);\n    };\n\n    if (reserved) {\n        msg.payload = msg.dictionary.option_notice.line_reserved || msg.dictionary.option_notice.update_fail;\n    } else {\n        // move equipments of the line to the reserved line of its plant\n        let moved = 0;\n        const equipments = global.get('kernel.equipments') || { };\n        for (const equipment in equipments) {\n            if (equipments[equipment] === line) {\n                send('equipments', equipment, target);\n                moved++;\n            }\n        }\n\n        // line and its settings\n        for (const type of ['lines', 'line', 'location', 'period', 'disabled', 'lineschedule']) {\n            if (typeof (global.get('kernel.' + type) || { })[line] !== 'undefined') {\n                send(type, line, '', true);\n            }\n        }\n\n        msg.payload = moved > 0\n            ? (msg.dictionary.option_notice.line_moved || '%n equipment(s) moved to reserved line').replace('%n', moved)\n            : msg.dictionary.option_notice.update_success;\n        msg.success = true;\n    }\n}\n\ndelete msg.kernel;\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -7495,7 +7514,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "216f821485a9eb19",
         "name": "data",
-        "func": "// Prepare telegram message\n\nif (typeof msg.telegram === 'object' && (msg.telegram.change || false) === true) {\n    const kernel = global.get('kernel');\n\n    if (msg.telegram.type === 'period') {\n        let line = kernel.equipments[msg.telegram.entity] || '-';\n        let plant = kernel.lines[line] || '-';\n        let name = kernel.plant[plant] || '???';\n\n        return {\n            'topic': '',\n            'payload': {\n                'type': 'message',\n                'content': '[Period] ' + name + \": \\n\" + (kernel.equipment[msg.telegram.entity] || '???') + (msg.telegram.value ? ' mis en chauffe' : ' mis en veille')\n            }\n        }\n    } else if (msg.telegram.type === 'watchdog') {\n        let dsplit = msg.telegram.entity.split('|');\n\n        return {\n            'topic': '',\n            'payload': {\n                'type': 'message',\n                'content': '[Watchdog] ' + \": \\n\" + (global.get('describe.model[\"' + dsplit[0] + '\"]')||'???') + ' ' + dsplit[1] + (msg.telegram.value ? ' est connecté' : ' est déconnecté')\n            }\n        }\n    }\n}\n\nreturn;",
+        "func": "// Prepare telegram message\n\nif (typeof msg.telegram === 'object' && (msg.telegram.change || false) === true) {\n    const kernel = global.get('kernel');\n\n    if (msg.telegram.type === 'period') {\n        let line = kernel.equipments[msg.telegram.entity] || '-';\n        let plant = kernel.lines[line] || '-';\n        let name = kernel.plant[plant] || '???';\n        let schedule = (kernel.schedule || { })[plant + '|' + ((kernel.lineschedule || { })[line] || '')];\n        if (typeof schedule?.name === 'string' && schedule.name !== '') {\n            name += ' (' + schedule.name + ')';\n        }\n\n        return {\n            'topic': '',\n            'payload': {\n                'type': 'message',\n                'content': '[Period] ' + name + \": \\n\" + (kernel.equipment[msg.telegram.entity] || '???') + (msg.telegram.value ? ' mis en chauffe' : ' mis en veille')\n            }\n        }\n    } else if (msg.telegram.type === 'watchdog') {\n        let dsplit = msg.telegram.entity.split('|');\n\n        return {\n            'topic': '',\n            'payload': {\n                'type': 'message',\n                'content': '[Watchdog] ' + \": \\n\" + (global.get('describe.model[\"' + dsplit[0] + '\"]')||'???') + ' ' + dsplit[1] + (msg.telegram.value ? ' est connecté' : ' est déconnecté')\n            }\n        }\n    }\n}\n\nreturn;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -8940,7 +8959,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "bcd29c14e67166df",
         "name": "data",
-        "func": "// Compute period current day\n\nconst one_day = 86400000; // 24h in ms\n\nmsg.row.curday = Number(msg.row.curday);\nmsg.row.curtime = Number(msg.row.curtime);\nmsg.row.curts = Number(msg.row.curts);\n\n/* team start before midnight and end after midnight and current time is before team start time*/\nif (msg.row.stoptime < msg.row.starttime && msg.row.curtime < msg.row.starttime) {\n    msg.row.curday = msg.row.curday - 1;\n    msg.row.curts = msg.row.curts - one_day;\n}\n\n/* then regain week day */\nif (msg.row.curday === 7) {\n    msg.row.curday = 0;\n} else if (msg.row.curday === -1) {\n    msg.row.curday = 6;\n}\n\nmsg.row.value = false;\n\n/* If week day and week team or saturday day and saturday team */\nif ((msg.row.curday > 0 && msg.row.curday < 6 && msg.row.team.match((new RegExp('^(m|a|n|d)$'))) !== null) \n    || (msg.row.curday === 6 && msg.row.team === 's')\n) {\n    if (msg.row.starttime < msg.row.stoptime) {\n        msg.row.value = ((msg.row.curtime > msg.row.starttime) && (msg.row.curtime < msg.row.stoptime)) ? true : false;\n        //...\n    } else {\n        /* past midnight */\n        msg.row.value = ((msg.row.curtime > msg.row.stoptime) && (msg.row.curtime < msg.row.starttime)) ? false : true;\n        //...\n    }\n}\n\n/* Check if its an holiday */\nconst curdate = new Date(msg.row.curts); \nmsg.row.curdate = (\"0\" + (curdate.getMonth() +1)).slice(-2) + \"-\" + (\"0\" + curdate.getDate()).slice(-2);\nconst holidays = (global.get('kernel.holiday[\"' + msg.row.plant + '\"]') || '').split('|');\nfor (const k in holidays) {\n    if (holidays[k] === msg.row.curdate) {\n        msg.row.value = false;\n    }\n}\n\nreturn msg;",
+        "func": "// Compute period current day\n\nconst one_day = 86400000; // 24h in ms\n\nmsg.row.curday = Number(msg.row.curday);\nmsg.row.curtime = Number(msg.row.curtime);\nmsg.row.curts = Number(msg.row.curts);\n\n/* team start before midnight and end after midnight and current time is before team start time*/\nif (msg.row.stoptime < msg.row.starttime && msg.row.curtime < msg.row.starttime) {\n    msg.row.curday = msg.row.curday - 1;\n    msg.row.curts = msg.row.curts - one_day;\n}\n\n/* then regain week day */\nif (msg.row.curday === 7) {\n    msg.row.curday = 0;\n} else if (msg.row.curday === -1) {\n    msg.row.curday = 6;\n}\n\nmsg.row.value = false;\n\n/* Free slot of a schedule type: days of week of its start */\nif (Array.isArray(msg.row.days)) {\n    if (msg.row.days.includes(msg.row.curday)) {\n        if (msg.row.starttime < msg.row.stoptime) {\n            msg.row.value = ((msg.row.curtime > msg.row.starttime) && (msg.row.curtime < msg.row.stoptime)) ? true : false;\n        } else {\n            /* past midnight */\n            msg.row.value = ((msg.row.curtime > msg.row.stoptime) && (msg.row.curtime < msg.row.starttime)) ? false : true;\n        }\n    }\n}\n/* If week day and week team or saturday day and saturday team */\nelse if ((msg.row.curday > 0 && msg.row.curday < 6 && msg.row.team.match((new RegExp('^(m|a|n|d)$'))) !== null) \n    || (msg.row.curday === 6 && msg.row.team === 's')\n) {\n    if (msg.row.starttime < msg.row.stoptime) {\n        msg.row.value = ((msg.row.curtime > msg.row.starttime) && (msg.row.curtime < msg.row.stoptime)) ? true : false;\n        //...\n    } else {\n        /* past midnight */\n        msg.row.value = ((msg.row.curtime > msg.row.stoptime) && (msg.row.curtime < msg.row.starttime)) ? false : true;\n        //...\n    }\n}\n\n/* Check if its an holiday */\nconst curdate = new Date(msg.row.curts); \nmsg.row.curdate = (\"0\" + (curdate.getMonth() +1)).slice(-2) + \"-\" + (\"0\" + curdate.getDate()).slice(-2);\nconst holidays = (global.get('kernel.holiday[\"' + msg.row.plant + '\"]') || '').split('|');\nfor (const k in holidays) {\n    if (holidays[k] === msg.row.curdate) {\n        msg.row.value = false;\n    }\n}\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -9087,7 +9106,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "216f821485a9eb19",
         "name": "data",
-        "func": "// Prepare period loop\n\nconst kernel = global.get('kernel');\n\nlet final_teams = { };\nlet final_periods = { };\nlet final_pilots = { };\n\nfor (const team in kernel.team) {\n    msg.team = team;\n    msg.payload = kernel.team[team];\n    msg.row = {\n        'ts': Date.now()\n    }\n\n    // Get team data\n    msg = await node.linkcall('kernel - team', msg);\n\n    if (typeof msg.row === 'object') {\n        if (typeof final_teams[msg.row.plant] !== 'object') {\n            final_teams[msg.row.plant] = {};\n        }\n        final_teams[msg.row.plant][msg.row.team] = msg.row.value;\n    }\n}\n\n// Clean up\nmsg.payload = '';\ndelete msg.team;\ndelete msg.row;\ndelete msg.settings;\ndelete msg.outTz;\n\nfor (const line in kernel.period) {\n    final_periods[line] = false;\n\n    // line program is enabled\n    if ((kernel.disabled[line] || false) !== true) {\n        // no periods set for this line\n        if (kernel.period[line] === '') {\n            // set to off\n            final_pilots[line] = false;\n        } else {\n            let exists = false;\n            const plant = kernel.lines[line] || '-';\n            const teams = kernel.period[line].split(\"\");\n            for (const i in teams) {\n                if (typeof final_teams[plant][teams[i]] === 'boolean') {\n                    exists = true;\n                    if (final_teams[plant][teams[i]] === true) {\n                        final_periods[line] = true;\n                    }\n                }\n            }\n            if (exists) {\n                final_pilots[line] = final_periods[line];\n            }\n        }\n    }\n}\n\nfor (const entity in kernel.state) {\n    let esplit = entity.split('|');\n    let equipment = esplit[0];\n    let component = esplit[1];\n    let line = kernel.equipments[equipment] || '-';\n\n    let pilot = final_pilots[line];\n    if (typeof pilot === 'boolean'\n        && typeof kernel.link[entity] === 'string'\n        && [ 'heatswitch', 'heatlink', 'heattoggle', 'heatpulse' ].includes(component)\n    ) {\n        let state = kernel.state[equipment + '|run'] || '';\n        if (typeof state === 'number' && state === 1 && pilot === false) {\n            // do not pilot heat to off if equipment is running\n        } else {\n            msg.kernel = {\n                'type': 'state',\n                'entity': entity,\n                'value': pilot === true ? 1 : 0,\n                'loop': false\n            };\n\n            msg.telegram = {\n                'type': 'period',\n                'value': pilot,\n                'entity': equipment,\n                'change': msg.kernel.value !== kernel.state[entity]\n            };\n\n            if (component === 'heatpulse') {\n                // Use another node not to block this one\n                msg.state = kernel.state[equipment + '|heat'];\n                node.send([null, msg]);\n            } else {\n                node.send([msg, null]);\n            }\n\n            node.status({\n                'fill': pilot ? 'green' : 'red',\n                'text': entity + ' = ' + pilot\n            });\n        }\n    }\n}\n\nreturn;",
+        "func": "// Prepare period loop\n\nconst kernel = global.get('kernel');\n\nlet final_teams = { };\nlet final_periods = { };\nlet final_pilots = { };\n\nfor (const team in kernel.team) {\n    msg.team = team;\n    msg.payload = kernel.team[team];\n    msg.row = {\n        'ts': Date.now()\n    }\n\n    // Get team data\n    msg = await node.linkcall('kernel - team', msg);\n\n    if (typeof msg.row === 'object') {\n        if (typeof final_teams[msg.row.plant] !== 'object') {\n            final_teams[msg.row.plant] = {};\n        }\n        final_teams[msg.row.plant][msg.row.team] = msg.row.value;\n    }\n}\n\n// Schedule types: free slots (days of week, start, end) of each type\nlet final_slots = { };\nconst schedules = kernel.schedule || { };\nfor (const key in schedules) {\n    const slots = Array.isArray(schedules[key]?.slots) ? schedules[key].slots : [];\n    final_slots[key] = { };\n    for (let i = 0; i < slots.length && i < 4; i++) {\n        const slot = slots[i] || { };\n        if (!Array.isArray(slot.days) || typeof slot.start !== 'string' || typeof slot.end !== 'string') {\n\n            continue;\n        }\n        msg.team = key.split('|')[0] + '|' + (i + 1);\n        msg.payload = slot.start + '|' + slot.end;\n        msg.row = {\n            'ts': Date.now(),\n            'days': slot.days.map(Number)\n        };\n\n        // Get slot data (same computation as teams: time zone, midnight, holidays)\n        msg = await node.linkcall('kernel - team', msg);\n\n        if (typeof msg.row === 'object') {\n            final_slots[key][String(i + 1)] = msg.row.value;\n        }\n    }\n}\n\n// Clean up\nmsg.payload = '';\ndelete msg.team;\ndelete msg.row;\ndelete msg.settings;\ndelete msg.outTz;\n\nconst lineschedules = kernel.lineschedule || { };\n\nfor (const line in kernel.period) {\n    final_periods[line] = false;\n\n    // line program is enabled\n    if ((kernel.disabled[line] || false) !== true) {\n        const plant = kernel.lines[line] || '-';\n        const key = plant + '|' + (lineschedules[line] || '');\n        const schedule = schedules[key];\n\n        // line without schedule type (or type of another plant) is not piloted\n        if (typeof schedule !== 'object' || schedule === null) {\n\n            continue;\n        }\n\n        // slots of the line type: plant teams and free slots\n        const allowed = (Array.isArray(schedule.teams) ? schedule.teams : [])\n            .concat((Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).map((s, i) => (s && Array.isArray(s.days)) ? String(i + 1) : '').filter(Boolean));\n        const enabled = String(kernel.period[line] || '').split('').filter(p => allowed.includes(p));\n\n        if (enabled.length === 0) {\n            // no slots set for this line: set to off\n            final_pilots[line] = false;\n        } else {\n            let exists = false;\n            for (const p of enabled) {\n                const value = /^[1-4]$/.test(p) ? (final_slots[key] || { })[p] : (final_teams[plant] || { })[p];\n                if (typeof value === 'boolean') {\n                    exists = true;\n                    if (value === true) {\n                        final_periods[line] = true;\n                    }\n                }\n            }\n            if (exists) {\n                final_pilots[line] = final_periods[line];\n            }\n        }\n    }\n}\n\nfor (const entity in kernel.state) {\n    let esplit = entity.split('|');\n    let equipment = esplit[0];\n    let component = esplit[1];\n    let line = kernel.equipments[equipment] || '-';\n\n    let pilot = final_pilots[line];\n    if (typeof pilot === 'boolean'\n        && typeof kernel.link[entity] === 'string'\n        && [ 'heatswitch', 'heatlink', 'heattoggle', 'heatpulse' ].includes(component)\n    ) {\n        let state = kernel.state[equipment + '|run'] || '';\n        if (typeof state === 'number' && state === 1 && pilot === false) {\n            // do not pilot heat to off if equipment is running\n        } else {\n            msg.kernel = {\n                'type': 'state',\n                'entity': entity,\n                'value': pilot === true ? 1 : 0,\n                'loop': false\n            };\n\n            msg.telegram = {\n                'type': 'period',\n                'value': pilot,\n                'entity': equipment,\n                'change': msg.kernel.value !== kernel.state[entity]\n            };\n\n            if (component === 'heatpulse') {\n                // Use another node not to block this one\n                msg.state = kernel.state[equipment + '|heat'];\n                node.send([null, msg]);\n            } else {\n                node.send([msg, null]);\n            }\n\n            node.status({\n                'fill': pilot ? 'green' : 'red',\n                'text': entity + ' = ' + pilot\n            });\n        }\n    }\n}\n\nreturn;",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -9149,7 +9168,7 @@
         "z": "f6f2187d.f17ca8",
         "g": "9eded20dfe6c1a19",
         "name": "data",
-        "func": "// Default dictionary (en)\nif (typeof global.get('dictionary.en') !== 'object') {\n    global.set('dictionary', {\n        'en':  {\n            'common': {\n                'locales':'en-GB',\n            },\n            'option_resolution':{\n                '1':'1 minute',\n                '2':'2 minutes',\n                '5':'5 minutes',\n                '15':'15 minutes',\n                '30':'30 minuts',\n                '60':'1 hour'\n            },\n            'option_session':{\n                '6':'6 hours',\n                '24':'24 hours',\n                '720':'30 days'\n            },\n            'option_level':{\n                'prod':'Production',\n                'rp':'Production manager',\n                'tech':'Technician',\n                'rt':'Technician manager',\n                'admin':'Administrator'\n            },\n            'option_team':{\n                'm':'Morning',\n                'a':'Afternoon',\n                'n':'Night',\n                'd':'Day',\n                's':'Saturday'\n            },\n            'option_lang':{\n                'en':'English',\n                'fr':'French'\n            },\n            'option_group':{\n                'run': 'Run',\n                'cycle': 'Pulse',\n                'heat': 'Heat',\n                'uptime': 'System',\n                'voltage': 'Power'\n            },\n            'option_component':{\n                'run': 'Lecture état de fonctionnement',\n                'heat': 'Lecture état de chauffe',\n                'voltage': 'Lecture de tension',\n                'power': 'Lecture de puisance',\n                '1wh': \"Lecture d'impulsion de puissance par Wh\",\n                'cycle': \"Lecture d'impulsion de cycle\",\n                'cyclemeter': \"Lecture de compteur partiel d'impulsions\",\n                'runmeter': \"Lecture de compteur partiel d'heures\",\n                'cyclemetertotal': \"Lecture de compteur total d'impulsions\",\n                'runmetertotal': \"Lecture de compteur total d'heures\",\n                'cyclemirror': 'Commande de cycle mirroir',\n                'runmirror': 'Command de fonctionnement mirroir',\n                'heatswitch': 'Commande de chauffe permanente libre',\n                'heattoggle': 'Commande de chauffe inverseur libre',\n                'heatlink':'Commande de chauffe inverseur liée à une mesure',\n                'heatpulse': 'Commande de chauffe pulsé liée à une mesure',\n                'runreset': \"Commande de RAZ compteur partiel d'heures\",\n                'cyclereset': \"Commande de RAZ compteur partiel d'impulsions\",\n                'load1meter': 'Charge système à 1 minute',\n                'load5meter': 'Charge système à 5 minutes',\n                'load15meter': 'Charge système à 15 minutes',\n                'memorymeter': 'Utilisation mémoire',\n                'diskmeter': 'Utilisation disque',\n                'servicemeter': \"Lecture d'heures restantes avant maintenance\",\n                'uptimemeter': 'Durée de fonctionnement'\n            },\n            // Colors palette, single source of colors used by flows and dashboard CSS (variables --oe-<key>, set by ui - menu).\n            // Base colors of the dashboard (primary, page, groups) are in the theme node \"Default Theme\".\n            'option_color': {\n                // States\n                'on': '#1fae6e',\n                'off': '#d64541',\n                'median': '#ff914d',\n                'none': '#7d929c',\n                'theme': '#1b7280',\n                'empty': '#c3cfcc',\n                'hidden': '#dfe8e5',\n                // Design\n                'text': '#2f414f',\n                'soft': '#566976',\n                'lit': '#dcf3ec',\n                'bar': '#2f414f',\n                'bar_text': '#ffffff',\n                'bar_soft': '#c7dad4',\n                'accent': '#ff914d'\n            },\n            'option_select': {\n                'plant': 'Select a plant',\n                'line': 'Select a line',\n                'equipment': 'Select an equipment',\n                'family': 'Select a family',\n                'counter': 'Select a counter',\n                'model': 'Selet a model',\n                'device': 'Select a device',\n                'link': 'Select a link',\n                'component': 'Select a component',\n                'group': 'Select a group',\n                'team': 'Select a team',\n                'day': 'Select a day',\n                'timezone': 'Select a timezone',\n                'contact': 'Select contact type',\n                'list': 'Select a list',\n                'action': 'Select an action',\n                'input': 'Select an input',\n                'output': 'Select an output',\n                'limit': 'Select a limit',\n                'start_time': 'Select start time',\n                'stop_time': 'Select stop time',\n                'day_starttime': 'Select start time of the first team of the day',\n                'holiday_day': 'Day'\n            },\n            'option_action': {\n                'delete': 'Delete',\n                'add': 'Add',\n                'edit': 'Edit',\n                'save': 'Save',\n                'import': 'Import',\n                'disconnect': 'Disconnect',\n                'reset': 'Reset',\n                'hide': 'Hide',\n                'show': 'Show'\n            },\n            'option_notice': {\n                'login_fail': 'Wrong login or password',\n                'level_fail': 'You are not authorized to do this action',\n                'update_fail': 'Update failed',\n                'update_success': 'Successfully updated',\n                'plant_exists': 'Plant exists',\n                'line_exists': 'Line exists',\n                'equipment_exists': 'Equipment exists',\n                'plant_noempty': 'Plant contains lines',\n                'line_noempty': 'Line contains equipments',\n                'equipment_noempty': 'Equipment has components',\n                'device_noempty': 'Device is used by components',\n                'family_noempty': 'Family has maintenance counters',\n                'plant_moved': 'Plant deleted, %n line(s) moved to reserved plant',\n                'line_moved': 'Line deleted, %n equipment(s) moved to reserved line',\n                'family_removed': 'Family deleted, %n equipment(s) now without family',\n                'plant_reserved': 'This plant is reserved for orphan lines, it cannot be deleted',\n                'line_reserved': 'This line is reserved for equipments without line, it cannot be deleted',\n                'family_exists': 'Family exists',\n                'ident_fail': 'Invalid identifier',\n                'counter_exists': 'Counter exists',\n                'hours_fail': 'Invalid number of hours',\n                'days_fail': 'Invalid number of days',\n                'text_fail': 'Invalid text'\n            },\n            'option_name': {\n                'plants': 'Plants',\n                'lines': 'Lines',\n                'equipments': 'Equipments',\n                'families': 'Equipment families',\n                'family_none': 'No family',\n                'linx': 'Linx printers',\n                'counters': 'Counters',\n                'devices': 'Devices',\n                'components': 'Components',\n                'alerts': 'Alerts',\n                'teams': 'Teams',\n                'day': 'Day change',\n                'holidays': 'Holidays',\n                'maps': 'Plant map',\n                'locations': 'Line map',\n                'team_morning': 'Morning',\n                'team_afternoon': 'Afternoon',\n                'team_night': 'Night',\n                'team_day': 'Day',\n                'team_saturday': 'Saturday',\n                'login': 'Login',\n                'pass': 'Password',\n                'lang': 'Lang',\n                'level': 'Level',\n                'plant': 'Plant',\n                'watchdog': 'Watchdog',\n                'telegram': 'Telegram',\n            }\n        },\n        'fr': {\n            'common': {\n                'lang': 'fr',\n            },\n            'option_resolution': {\n                '1': '1 minute',\n                '2': '2 minutes',\n                '5': '5 minutes',\n                '15': '15 minutes',\n                '30': '30 minuts',\n                '60': '1 heure'\n            },\n            'option_session': {\n                '6': '6 heures',\n                '24': '24 heures',\n                '720': '30 jours'\n            },\n            'option_level': {\n                'prod': 'Production',\n                'rp': 'Responsable production',\n                'tech': 'Technicien',\n                'rt': 'Responsable technique',\n                'admin': 'Administrateur'\n            },\n            'option_team': {\n                'm': 'Matin',\n                'a': 'Après-midi',\n                'n': 'Nuit',\n                'd': 'Journée',\n                's': 'Samedi'\n            },\n            'option_lang': {\n                'en': 'Anglais',\n                'fr': 'Français'\n            },\n            'option_group': {\n                'run': 'Fonctionnement',\n                'cycle':'Impulsion',\n                'heat': 'Chauffe',\n                'uptime': 'Système',\n                'voltage': 'Puissance',\n                'mirror': 'Mirroir'\n            },\n            'option_component': {\n                'run': 'Lecture état de fonctionnement',\n                'heat': 'Lecture état de chauffe',\n                'voltage': 'Lecture de tension',\n                'power': 'Lecture de puisance',\n                '1wh': \"Lecture d'impulsion de puissance par Wh\",\n                'cycle': \"Lecture d'impulsion de cycle\",\n                'cyclemeter': \"Lecture de compteur partiel d'impulsions\",\n                'runmeter': \"Lecture de compteur partiel d'heures\",\n                'cyclemetertotal': \"Lecture de compteur total d'impulsions\",\n                'runmetertotal': \"Lecture de compteur total d'heures\",\n                'cyclemirror': 'Commande de cycle mirroir',\n                'runmirror': 'Command de fonctionnement mirroir',\n                'heatswitch': 'Commande de chauffe permanente libre',\n                'heattoggle': 'Commande de chauffe inverseur libre',\n                'heatlink': 'Commande de chauffe inverseur liée à une mesure',\n                'heatpulse': 'Commande de chauffe pulsé liée à une mesure',\n                'runreset': \"Commande de RAZ compteur partiel d'heures\",\n                'cyclereset': \"Commande de RAZ compteur partiel d'impulsions\",\n                'load1meter': 'Charge système à 1 minute',\n                'load5meter': 'Charge système à 5 minutes',\n                'load15meter': 'Charge système à 15 minutes',\n                'memorymeter': 'Utilisation mémoire',\n                'diskmeter': 'Utilisation disque',\n                'servicemeter': \"Lecture d'heures restantes avant maintenance\",\n                'uptimemeter': 'Durée de fonctionnement'\n            },\n            'option_select': {\n                'plant': 'Sélectionner une usine',\n                'line': 'Sélectionner une ligne',\n                'equipment': 'Sélectionner un équipement',\n                'family': 'Sélectionner une famille',\n                'counter': 'Sélectionner un compteur',\n                'model': 'Sélectionner un modèle',\n                'device': 'Sélectionner un matériel',\n                'link': 'Sélectionner un lien',\n                'component': 'Sélectionner un composant',\n                'group': 'Sélectionner un groupe',\n                'team': 'Sélectionner une équipe',\n                'day': 'Sélectionner un jour',\n                'timezone': 'Sélectionner une zone horaire',\n                'contact': 'Sélectionner un type de contact',\n                'list': 'Sélectionner une liste',\n                'action': 'Sélectionner une action',\n                'input': 'Sélectionner une entrée',\n                'output': 'Sélectionner une sortie',\n                'limit': 'Sélectionner une limite',\n                'start_time': \"Sélectionner l'heure de début\",\n                'stop_time': \"Sélectionner l'heure de fin\",\n                'day_starttime': \"Sélectionner l'heure de début de la première équipe du jour\"\n            },\n            'option_action': {\n                'delete': 'Supprimer',\n                'add': 'Ajouter',\n                'edit': 'Modifier',\n                'save': 'Enregistrer',\n                'import': 'Importer',\n                'disconnect': 'Déconnecter',\n                'reset': 'RAZ',\n                'hide': 'Masquer',\n                'show': 'Afficher'\n            },\n            'option_notice': {\n                'login_fail': 'Mauvais identifiant ou mot de passe',\n                'level_fail': \"Vous n'êtes pas autorisé à effectuer cette action\",\n                'update_fail': 'La mise à jour a échoué',\n                'update_success': 'Mise à jour avec succès',\n                'plant_exists': 'Cette usine existe déjà',\n                'line_exists': 'Cette ligne existe déjà',\n                'equipment_exists': 'Cet équipement existe déjà',\n                'plant_noempty': 'Cette usine contient des lignes',\n                'line_noempty': 'Cette ligne contient des équipements',\n                'equipment_noempty': 'Cet équipement a des composants',\n                'device_noempty': 'Ce matériel est utilisé par des composants',\n                'family_noempty': 'Cette famille a des compteurs de maintenance',\n                'plant_moved': 'Usine supprimée, %n ligne(s) déplacée(s) vers l\\'usine réservée',\n                'line_moved': 'Ligne supprimée, %n équipement(s) déplacé(s) vers « Sans ligne »',\n                'family_removed': 'Famille supprimée, %n équipement(s) désormais sans famille',\n                'plant_reserved': 'Cette usine est réservée aux lignes orphelines, elle ne peut pas être supprimée',\n                'line_reserved': 'Cette ligne est réservée aux équipements sans ligne, elle ne peut pas être supprimée',\n                'family_exists': 'Cette famille existe déjà',\n                'ident_fail': 'Identifiant invalide',\n                'counter_exists': 'Ce compteur existe déjà',\n                'hours_fail': \"Nombre d'heures invalide\",\n                'days_fail': 'Nombre de jours invalide',\n                'text_fail': 'Texte invalide'\n            },\n            'option_name': {\n                'plants': 'Usines',\n                'lines': 'Lignes',\n                'equipments': 'Equipements',\n                'families': \"Familles d'équipements\",\n                'family_none': 'Aucune famille',\n                'linx': \"Jets d'encre Linx\",\n                'counters': 'Compteurs',\n                'devices': 'Matériels',\n                'components': 'Composants',\n                'alerts': 'Alertes',\n                'teams': 'Equipes',\n                'day': 'Changement de jour',\n                'holidays': 'Jours fériés',\n                'maps': \"Plans d'usines\",\n                'locations': 'Implantation des lignes',\n                'team_morning': 'Matin',\n                'team_afternoon': 'Après-midi',\n                'team_night': 'Nuit',\n                'team_day': 'Journée',\n                'team_saturday': 'Samedi',\n                'login': 'Identifiant',\n                'pass': 'Mot de passe',\n                'lang': 'Langue',\n                'level': 'Niveau',\n                'plant':' Usine',\n                'watchdog': 'Chien de garde',\n                'telegram': 'Telegram',\n            },\n        }\n    });\n}\n\nif (typeof msg.payload !== 'object') {\n\n    return msg;\n}\n\nlet dictionary = global.get('dictionary');\n\n// Add current page\nif (typeof dictionary['en'][msg.flow] !== 'object') {\n    dictionary['en'][msg.flow] = {};\n}\n\n// Fill default lang with default en\nfor (const lang in dictionary) {\n    if (lang !== 'en') {\n        for (const option in dictionary['en']) {\n            dictionary[lang][option] = { ...dictionary['en'][option], ...(dictionary[lang][option] || { }) };\n        }\n    }\n}\n\n// Merge dictionary xx to en\nfor (const lang in msg.payload) {\n\n    // Only supported lang\n    if (typeof dictionary[lang] !== 'object') {\n\n        continue;\n    }\n\n    // Create page for current lang\n    if (typeof dictionary[lang][msg.flow] !== 'object') {\n        dictionary[lang][msg.flow] = { };\n    }\n\n    // Fill current lang\n    for (const k in msg.payload[lang]) {\n        if (typeof msg.payload[lang][k] === 'string') {\n            dictionary[lang][msg.flow][k] = msg.payload[lang][k];\n        }\n    }\n}\n\nreturn msg;",
+        "func": "// Default dictionary (en)\nif (typeof global.get('dictionary.en') !== 'object') {\n    global.set('dictionary', {\n        'en':  {\n            'common': {\n                'locales':'en-GB',\n            },\n            'option_resolution':{\n                '1':'1 minute',\n                '2':'2 minutes',\n                '5':'5 minutes',\n                '15':'15 minutes',\n                '30':'30 minuts',\n                '60':'1 hour'\n            },\n            'option_session':{\n                '6':'6 hours',\n                '24':'24 hours',\n                '720':'30 days'\n            },\n            'option_level':{\n                'prod':'Production',\n                'rp':'Production manager',\n                'tech':'Technician',\n                'rt':'Technician manager',\n                'admin':'Administrator'\n            },\n            'option_schedule':{\n                'type': 'Schedule',\n                'types': 'Schedule types',\n                'none': 'No schedule',\n                'new': 'New schedule',\n                'name': 'Name',\n                'teams': 'Plant teams',\n                'slots': 'Free slots',\n                'slot': 'Slot',\n                'slot_name': 'Label (optional)',\n                'start': 'Start',\n                'end': 'End',\n                'add_slot': 'Add a slot',\n                'lines': 'Lines',\n                'used': 'Used by %n line(s)',\n                'in_use': 'This schedule is used by lines',\n                'empty': 'A schedule needs a name and at least one slot',\n                'slot_fail': 'Each free slot needs days, a start and an end',\n                'confirm_delete': 'Delete this schedule?',\n                'days': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',\n                'help': 'A schedule lists the slots a line can run on: plant teams and free slots. On each line, the slots are switched on or off in Programs.'\n            },\n            'option_team':{\n                'm':'Morning',\n                'a':'Afternoon',\n                'n':'Night',\n                'd':'Day',\n                's':'Saturday'\n            },\n            'option_lang':{\n                'en':'English',\n                'fr':'French'\n            },\n            'option_group':{\n                'run': 'Run',\n                'cycle': 'Pulse',\n                'heat': 'Heat',\n                'uptime': 'System',\n                'voltage': 'Power'\n            },\n            'option_component':{\n                'run': 'Lecture état de fonctionnement',\n                'heat': 'Lecture état de chauffe',\n                'voltage': 'Lecture de tension',\n                'power': 'Lecture de puisance',\n                '1wh': \"Lecture d'impulsion de puissance par Wh\",\n                'cycle': \"Lecture d'impulsion de cycle\",\n                'cyclemeter': \"Lecture de compteur partiel d'impulsions\",\n                'runmeter': \"Lecture de compteur partiel d'heures\",\n                'cyclemetertotal': \"Lecture de compteur total d'impulsions\",\n                'runmetertotal': \"Lecture de compteur total d'heures\",\n                'cyclemirror': 'Commande de cycle mirroir',\n                'runmirror': 'Command de fonctionnement mirroir',\n                'heatswitch': 'Commande de chauffe permanente libre',\n                'heattoggle': 'Commande de chauffe inverseur libre',\n                'heatlink':'Commande de chauffe inverseur liée à une mesure',\n                'heatpulse': 'Commande de chauffe pulsé liée à une mesure',\n                'runreset': \"Commande de RAZ compteur partiel d'heures\",\n                'cyclereset': \"Commande de RAZ compteur partiel d'impulsions\",\n                'load1meter': 'Charge système à 1 minute',\n                'load5meter': 'Charge système à 5 minutes',\n                'load15meter': 'Charge système à 15 minutes',\n                'memorymeter': 'Utilisation mémoire',\n                'diskmeter': 'Utilisation disque',\n                'servicemeter': \"Lecture d'heures restantes avant maintenance\",\n                'uptimemeter': 'Durée de fonctionnement'\n            },\n            // Colors palette, single source of colors used by flows and dashboard CSS (variables --oe-<key>, set by ui - menu).\n            // Base colors of the dashboard (primary, page, groups) are in the theme node \"Default Theme\".\n            'option_color': {\n                // States\n                'on': '#1fae6e',\n                'off': '#d64541',\n                'median': '#ff914d',\n                'none': '#7d929c',\n                'theme': '#1b7280',\n                'empty': '#c3cfcc',\n                'hidden': '#dfe8e5',\n                // Design\n                'text': '#2f414f',\n                'soft': '#566976',\n                'lit': '#dcf3ec',\n                'bar': '#2f414f',\n                'bar_text': '#ffffff',\n                'bar_soft': '#c7dad4',\n                'accent': '#ff914d'\n            },\n            'option_select': {\n                'plant': 'Select a plant',\n                'line': 'Select a line',\n                'equipment': 'Select an equipment',\n                'family': 'Select a family',\n                'counter': 'Select a counter',\n                'model': 'Selet a model',\n                'device': 'Select a device',\n                'link': 'Select a link',\n                'component': 'Select a component',\n                'group': 'Select a group',\n                'team': 'Select a team',\n                'day': 'Select a day',\n                'timezone': 'Select a timezone',\n                'contact': 'Select contact type',\n                'list': 'Select a list',\n                'action': 'Select an action',\n                'input': 'Select an input',\n                'output': 'Select an output',\n                'limit': 'Select a limit',\n                'start_time': 'Select start time',\n                'stop_time': 'Select stop time',\n                'day_starttime': 'Select start time of the first team of the day',\n                'holiday_day': 'Day'\n            },\n            'option_action': {\n                'delete': 'Delete',\n                'add': 'Add',\n                'edit': 'Edit',\n                'save': 'Save',\n                'import': 'Import',\n                'disconnect': 'Disconnect',\n                'reset': 'Reset',\n                'hide': 'Hide',\n                'show': 'Show'\n            },\n            'option_notice': {\n                'login_fail': 'Wrong login or password',\n                'level_fail': 'You are not authorized to do this action',\n                'update_fail': 'Update failed',\n                'update_success': 'Successfully updated',\n                'plant_exists': 'Plant exists',\n                'line_exists': 'Line exists',\n                'equipment_exists': 'Equipment exists',\n                'plant_noempty': 'Plant contains lines',\n                'line_noempty': 'Line contains equipments',\n                'equipment_noempty': 'Equipment has components',\n                'device_noempty': 'Device is used by components',\n                'family_noempty': 'Family has maintenance counters',\n                'plant_moved': 'Plant deleted, %n line(s) moved to reserved plant',\n                'line_moved': 'Line deleted, %n equipment(s) moved to reserved line',\n                'family_removed': 'Family deleted, %n equipment(s) now without family',\n                'plant_reserved': 'This plant is reserved for orphan lines, it cannot be deleted',\n                'line_reserved': 'This line is reserved for equipments without line, it cannot be deleted',\n                'family_exists': 'Family exists',\n                'ident_fail': 'Invalid identifier',\n                'counter_exists': 'Counter exists',\n                'hours_fail': 'Invalid number of hours',\n                'days_fail': 'Invalid number of days',\n                'text_fail': 'Invalid text'\n            },\n            'option_name': {\n                'plants': 'Plants',\n                'lines': 'Lines',\n                'equipments': 'Equipments',\n                'families': 'Equipment families',\n                'family_none': 'No family',\n                'linx': 'Linx printers',\n                'counters': 'Counters',\n                'devices': 'Devices',\n                'components': 'Components',\n                'alerts': 'Alerts',\n                'teams': 'Teams',\n                'schedules': 'Schedules',\n                'day': 'Day change',\n                'holidays': 'Holidays',\n                'maps': 'Plant map',\n                'locations': 'Line map',\n                'team_morning': 'Morning',\n                'team_afternoon': 'Afternoon',\n                'team_night': 'Night',\n                'team_day': 'Day',\n                'team_saturday': 'Saturday',\n                'login': 'Login',\n                'pass': 'Password',\n                'lang': 'Lang',\n                'level': 'Level',\n                'plant': 'Plant',\n                'watchdog': 'Watchdog',\n                'telegram': 'Telegram',\n            }\n        },\n        'fr': {\n            'common': {\n                'lang': 'fr',\n            },\n            'option_resolution': {\n                '1': '1 minute',\n                '2': '2 minutes',\n                '5': '5 minutes',\n                '15': '15 minutes',\n                '30': '30 minuts',\n                '60': '1 heure'\n            },\n            'option_session': {\n                '6': '6 heures',\n                '24': '24 heures',\n                '720': '30 jours'\n            },\n            'option_level': {\n                'prod': 'Production',\n                'rp': 'Responsable production',\n                'tech': 'Technicien',\n                'rt': 'Responsable technique',\n                'admin': 'Administrateur'\n            },\n            'option_schedule': {\n                'type': 'Horaire',\n                'types': \"Types d'horaires\",\n                'none': 'Sans horaire',\n                'new': 'Nouvel horaire',\n                'name': 'Nom',\n                'teams': \"Équipes de l'usine\",\n                'slots': 'Créneaux libres',\n                'slot': 'Créneau',\n                'slot_name': 'Libellé (facultatif)',\n                'start': 'Début',\n                'end': 'Fin',\n                'add_slot': 'Ajouter un créneau',\n                'lines': 'Lignes',\n                'used': 'Utilisé par %n ligne(s)',\n                'in_use': 'Cet horaire est utilisé par des lignes',\n                'empty': \"Un horaire a besoin d'un nom et d'au moins un créneau\",\n                'slot_fail': \"Chaque créneau libre a besoin de jours, d'un début et d'une fin\",\n                'confirm_delete': 'Supprimer cet horaire ?',\n                'days': 'Dim,Lun,Mar,Mer,Jeu,Ven,Sam',\n                'help': \"Un horaire liste les créneaux sur lesquels une ligne peut tourner : équipes de l'usine et créneaux libres. Sur chaque ligne, les créneaux s'activent ou se désactivent dans Programmes.\"\n            },\n            'option_team': {\n                'm': 'Matin',\n                'a': 'Après-midi',\n                'n': 'Nuit',\n                'd': 'Journée',\n                's': 'Samedi'\n            },\n            'option_lang': {\n                'en': 'Anglais',\n                'fr': 'Français'\n            },\n            'option_group': {\n                'run': 'Fonctionnement',\n                'cycle':'Impulsion',\n                'heat': 'Chauffe',\n                'uptime': 'Système',\n                'voltage': 'Puissance',\n                'mirror': 'Mirroir'\n            },\n            'option_component': {\n                'run': 'Lecture état de fonctionnement',\n                'heat': 'Lecture état de chauffe',\n                'voltage': 'Lecture de tension',\n                'power': 'Lecture de puisance',\n                '1wh': \"Lecture d'impulsion de puissance par Wh\",\n                'cycle': \"Lecture d'impulsion de cycle\",\n                'cyclemeter': \"Lecture de compteur partiel d'impulsions\",\n                'runmeter': \"Lecture de compteur partiel d'heures\",\n                'cyclemetertotal': \"Lecture de compteur total d'impulsions\",\n                'runmetertotal': \"Lecture de compteur total d'heures\",\n                'cyclemirror': 'Commande de cycle mirroir',\n                'runmirror': 'Command de fonctionnement mirroir',\n                'heatswitch': 'Commande de chauffe permanente libre',\n                'heattoggle': 'Commande de chauffe inverseur libre',\n                'heatlink': 'Commande de chauffe inverseur liée à une mesure',\n                'heatpulse': 'Commande de chauffe pulsé liée à une mesure',\n                'runreset': \"Commande de RAZ compteur partiel d'heures\",\n                'cyclereset': \"Commande de RAZ compteur partiel d'impulsions\",\n                'load1meter': 'Charge système à 1 minute',\n                'load5meter': 'Charge système à 5 minutes',\n                'load15meter': 'Charge système à 15 minutes',\n                'memorymeter': 'Utilisation mémoire',\n                'diskmeter': 'Utilisation disque',\n                'servicemeter': \"Lecture d'heures restantes avant maintenance\",\n                'uptimemeter': 'Durée de fonctionnement'\n            },\n            'option_select': {\n                'plant': 'Sélectionner une usine',\n                'line': 'Sélectionner une ligne',\n                'equipment': 'Sélectionner un équipement',\n                'family': 'Sélectionner une famille',\n                'counter': 'Sélectionner un compteur',\n                'model': 'Sélectionner un modèle',\n                'device': 'Sélectionner un matériel',\n                'link': 'Sélectionner un lien',\n                'component': 'Sélectionner un composant',\n                'group': 'Sélectionner un groupe',\n                'team': 'Sélectionner une équipe',\n                'day': 'Sélectionner un jour',\n                'timezone': 'Sélectionner une zone horaire',\n                'contact': 'Sélectionner un type de contact',\n                'list': 'Sélectionner une liste',\n                'action': 'Sélectionner une action',\n                'input': 'Sélectionner une entrée',\n                'output': 'Sélectionner une sortie',\n                'limit': 'Sélectionner une limite',\n                'start_time': \"Sélectionner l'heure de début\",\n                'stop_time': \"Sélectionner l'heure de fin\",\n                'day_starttime': \"Sélectionner l'heure de début de la première équipe du jour\"\n            },\n            'option_action': {\n                'delete': 'Supprimer',\n                'add': 'Ajouter',\n                'edit': 'Modifier',\n                'save': 'Enregistrer',\n                'import': 'Importer',\n                'disconnect': 'Déconnecter',\n                'reset': 'RAZ',\n                'hide': 'Masquer',\n                'show': 'Afficher'\n            },\n            'option_notice': {\n                'login_fail': 'Mauvais identifiant ou mot de passe',\n                'level_fail': \"Vous n'êtes pas autorisé à effectuer cette action\",\n                'update_fail': 'La mise à jour a échoué',\n                'update_success': 'Mise à jour avec succès',\n                'plant_exists': 'Cette usine existe déjà',\n                'line_exists': 'Cette ligne existe déjà',\n                'equipment_exists': 'Cet équipement existe déjà',\n                'plant_noempty': 'Cette usine contient des lignes',\n                'line_noempty': 'Cette ligne contient des équipements',\n                'equipment_noempty': 'Cet équipement a des composants',\n                'device_noempty': 'Ce matériel est utilisé par des composants',\n                'family_noempty': 'Cette famille a des compteurs de maintenance',\n                'plant_moved': 'Usine supprimée, %n ligne(s) déplacée(s) vers l\\'usine réservée',\n                'line_moved': 'Ligne supprimée, %n équipement(s) déplacé(s) vers « Sans ligne »',\n                'family_removed': 'Famille supprimée, %n équipement(s) désormais sans famille',\n                'plant_reserved': 'Cette usine est réservée aux lignes orphelines, elle ne peut pas être supprimée',\n                'line_reserved': 'Cette ligne est réservée aux équipements sans ligne, elle ne peut pas être supprimée',\n                'family_exists': 'Cette famille existe déjà',\n                'ident_fail': 'Identifiant invalide',\n                'counter_exists': 'Ce compteur existe déjà',\n                'hours_fail': \"Nombre d'heures invalide\",\n                'days_fail': 'Nombre de jours invalide',\n                'text_fail': 'Texte invalide'\n            },\n            'option_name': {\n                'plants': 'Usines',\n                'lines': 'Lignes',\n                'equipments': 'Equipements',\n                'families': \"Familles d'équipements\",\n                'family_none': 'Aucune famille',\n                'linx': \"Jets d'encre Linx\",\n                'counters': 'Compteurs',\n                'devices': 'Matériels',\n                'components': 'Composants',\n                'alerts': 'Alertes',\n                'teams': 'Equipes',\n                'schedules': 'Horaires',\n                'day': 'Changement de jour',\n                'holidays': 'Jours fériés',\n                'maps': \"Plans d'usines\",\n                'locations': 'Implantation des lignes',\n                'team_morning': 'Matin',\n                'team_afternoon': 'Après-midi',\n                'team_night': 'Nuit',\n                'team_day': 'Journée',\n                'team_saturday': 'Samedi',\n                'login': 'Identifiant',\n                'pass': 'Mot de passe',\n                'lang': 'Langue',\n                'level': 'Niveau',\n                'plant':' Usine',\n                'watchdog': 'Chien de garde',\n                'telegram': 'Telegram',\n            },\n        }\n    });\n}\n\nif (typeof msg.payload !== 'object') {\n\n    return msg;\n}\n\nlet dictionary = global.get('dictionary');\n\n// Add current page\nif (typeof dictionary['en'][msg.flow] !== 'object') {\n    dictionary['en'][msg.flow] = {};\n}\n\n// Fill default lang with default en\nfor (const lang in dictionary) {\n    if (lang !== 'en') {\n        for (const option in dictionary['en']) {\n            dictionary[lang][option] = { ...dictionary['en'][option], ...(dictionary[lang][option] || { }) };\n        }\n    }\n}\n\n// Merge dictionary xx to en\nfor (const lang in msg.payload) {\n\n    // Only supported lang\n    if (typeof dictionary[lang] !== 'object') {\n\n        continue;\n    }\n\n    // Create page for current lang\n    if (typeof dictionary[lang][msg.flow] !== 'object') {\n        dictionary[lang][msg.flow] = { };\n    }\n\n    // Fill current lang\n    for (const k in msg.payload[lang]) {\n        if (typeof msg.payload[lang][k] === 'string') {\n            dictionary[lang][msg.flow][k] = msg.payload[lang][k];\n        }\n    }\n}\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -11068,7 +11087,7 @@
         "z": "c886080f59e5c106",
         "g": "9530b4911db3e343",
         "name": "heat",
-        "func": "var opts = [[]];\nvar i = 0;\n\nif (global.get('kernel.state.' + msg.entity + '|' + msg.component)) {\n  opts[i++] = [{\n    \"text\": \"Désactiver la chauffe\",\n    \"callback_data\": \"heat|0\"\n  }];\n} else {\n  opts[i++] = [{\n    \"text\": \"Activer la chauffe\",\n    \"callback_data\": \"heat|1\"\n  }];\n}\nif (global.get('kernel.team.' + msg.plant + '|m') !== undefined) {\n  if (global.get('kernel.disabled.' + msg.line) === true) {\n    opts[i++] = [{\n      \"text\": \"Activer la programmation\",\n      \"callback_data\": \"period|1\"\n    }];\n  } else {\n    opts[i++] = [{\n      \"text\": \"Désatciver la programmation\",\n      \"callback_data\": \"period|0\"\n    }];\n  }\n}\nmsg.payload = {\n//    'messageId':99,\n//    'sentMessageId':99,\n    'type':'message',\n    'content':'Gestion de la chauffe:',\n    'options': {reply_markup: JSON.stringify({\"inline_keyboard\":opts})}\n}\n\nreturn msg;",
+        "func": "var opts = [[]];\nvar i = 0;\n\nif (global.get('kernel.state.' + msg.entity + '|' + msg.component)) {\n  opts[i++] = [{\n    \"text\": \"Désactiver la chauffe\",\n    \"callback_data\": \"heat|0\"\n  }];\n} else {\n  opts[i++] = [{\n    \"text\": \"Activer la chauffe\",\n    \"callback_data\": \"heat|1\"\n  }];\n}\n// Automatic / manual is reserved to technical managers and administrators\nconst plant = global.get('kernel.lines[\"' + msg.line + '\"]') || msg.plant;\nconst schedule = global.get('kernel.schedule[\"' + plant + '|' + global.get('kernel.lineschedule[\"' + msg.line + '\"]') + '\"]');\nif (typeof schedule === 'object' && schedule !== null && [ 'rt', 'admin' ].includes(msg.user?.level)) {\n  if (global.get('kernel.disabled.' + msg.line) === true) {\n    opts[i++] = [{\n      \"text\": \"Activer la programmation\",\n      \"callback_data\": \"period|1\"\n    }];\n  } else {\n    opts[i++] = [{\n      \"text\": \"Désatciver la programmation\",\n      \"callback_data\": \"period|0\"\n    }];\n  }\n}\nmsg.payload = {\n//    'messageId':99,\n//    'sentMessageId':99,\n    'type':'message',\n    'content':'Gestion de la chauffe:',\n    'options': {reply_markup: JSON.stringify({\"inline_keyboard\":opts})}\n}\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -11453,36 +11472,24 @@
     },
     {
         "id": "b72ab0a669e01a4f",
-        "type": "change",
+        "type": "function",
         "z": "c886080f59e5c106",
         "g": "9530b4911db3e343",
         "name": "kernel",
-        "rules": [
-            {
-                "t": "set",
-                "p": "kernel",
-                "pt": "msg",
-                "to": "{\t    'type':'disabled',\t    'entity':msg.line,\t    'value':msg.entity='1'?false:true,\t    'loop':false\t}",
-                "tot": "jsonata"
-            },
-            {
-                "t": "set",
-                "p": "payload",
-                "pt": "msg",
-                "to": "{\t    'type':'message',\t    'content':\"OK, c'est fait.\"\t}",
-                "tot": "jsonata"
-            }
-        ],
-        "action": "",
-        "property": "",
-        "from": "",
-        "to": "",
-        "reg": false,
+        "func": "// Automatic / manual is reserved to technical managers and administrators\nif (![ 'rt', 'admin' ].includes(msg.user?.level)) {\n    msg.payload = {\n        'type': 'message',\n        'content': \"Désolé, seuls un responsable technique ou un administrateur peuvent changer la programmation.\"\n    };\n\n    return [ null, msg ];\n}\n\nmsg.kernel = {\n    'type': 'disabled',\n    'entity': msg.line,\n    'value': msg.entity === '1' ? false : true,\n    'loop': false\n};\nmsg.payload = {\n    'type': 'message',\n    'content': \"OK, c'est fait.\"\n};\n\nreturn [ msg, msg ];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
         "x": 1630,
         "y": 1640,
         "wires": [
             [
-                "ded3b3a1e563034d",
+                "ded3b3a1e563034d"
+            ],
+            [
                 "e2aa80428d893745"
             ]
         ]
@@ -15730,7 +15737,7 @@
         "z": "05f6b695d75a73cf",
         "g": "97f10c211b33ee2e",
         "name": "data",
-        "func": "// Wait ui update\nmsg = await node.linkcall('ui - latency', msg);\n\nmsg.line = msg.payload.line;\n\n// Title\nconst title = global.get('kernel[\"line\"][\"' + msg.line + '\"]') || '';\n\nmsg.class = '';\nmsg.enabled = true;\nmsg.payload = title;\n\nnode.send([ msg, null, null, null ]);\n\n// Get memories (for equipmenets)\nconst equipments = global.get('kernel.equipments') || { }; // read\nconst states = global.get('kernel.state') || { }; // read\nconst meters = global.get('kernel.meter') || { }; // read\nconst counters = global.get('kernel.counters') || { }; // read\nconst definitions = global.get('kernel.counter') || { }; // read\nconst families = global.get('kernel.families') || { }; // read\n\n// Worst counter usage (in percent) by equipment, hidden counters are ignored\nlet worst = { };\nfor (const entity in meters) {\n    const esplit = entity.split('|');\n    const msplit = String(meters[entity]).split('|');\n    const family = families[esplit[0]] || '';\n\n    if (family === '' || counters[esplit[1]] !== family || typeof definitions[esplit[1]] !== 'string' || msplit[3] === 'off') {\n\n        continue;\n    }\n\n    const csplit = definitions[esplit[1]].split('|');\n    const limit = parseFloat(csplit[0]) || 0;\n    // Hours counter (from run meter) or calendar counter (days since last reset)\n    const current = /d$/.test(csplit[0])\n        ? Math.max(0, Math.floor((Date.now() - (Number(msplit[2]) || Date.now())) / 86400000))\n        : Math.round((Number(msplit[0]) || 0) * 10) / 10;\n    const percent = limit > 0 ? Math.round(current * 100 / limit) : 0;\n\n    worst[esplit[0]] = Math.max(worst[esplit[0]] === undefined ? 0 : worst[esplit[0]], percent);\n}\n\nlet c = 0;\nlet child = [];\nfor (const e in equipments) {\n    if (equipments[e] !== msg.line) {\n\n        continue;\n    }\n\n    // Counters: green under 75%, orange from 75%, red from 100%, hidden without counter\n    let alert = typeof worst[e] === 'number' ? (worst[e] < 75 ? msg.dictionary.option_color.on : (worst[e] < 100 ? msg.dictionary.option_color.median : msg.dictionary.option_color.off)) : msg.dictionary.option_color.hidden;\n    let alert_icon = typeof worst[e] === 'number' ? (worst[e] < 75 ? 'wrench-check' : (worst[e] < 100 ? 'wrench-clock' : 'wrench')) : 'wrench';\n    let alert_title = typeof worst[e] === 'number' ? worst[e] + '%' : '';\n\n    let heat = typeof states[e + '|heat'] === 'number' ? (states[e + '|heat'] ? msg.dictionary.option_color.on : msg.dictionary.option_color.empty) : msg.dictionary.option_color.hidden;\n    let heat_icon = typeof states[e + '|heat'] === 'number' ? ( states[e + '|heat'] ? 'radiator' : 'radiator-off') : 'heat-wave';\n\n    child[c++] = {\n        'line': msg.line,\n        'equipment': e,\n        'name': global.get('kernel.equipment[\"' + e + '\"]') || e,\n        'alert': '<i class=\"icon-in-row mdi mdi-' + alert_icon + '\" style=\"font-size: 2.2em; color: ' + alert + '\" title=\"' + alert_title + '\"></i>',\n        'heat': '<i class=\"icon-in-row mdi mdi-' + heat_icon + '\" style=\"font-size: 2.2em; color: '+ heat + '\" title=\"heat\"></i>'\n    };\n}\n\nmsg.payload = child;\n\nnode.send([ null, msg, null, null ]);\n\n// Line\nconst split = (global.get('kernel.period[\"' + msg.line + '\"]') || '').split('');\nconst periods = [ 'm', 'a', 'n', 'd', 's' ];\n\nfor (let i = 0; i < periods.length; i++) {\n    msg.period = periods[i];\n    msg.ui_update = {\n        'buttonColor': split.includes(periods[i]) ? msg.dictionary.option_color.on : msg.dictionary.option_color.off,\n        'label': msg.dictionary.option_team[periods[i]]\n    }\n    node.send([null, null, msg, null ]);\n}\n\n// Disabled\nconst disabled = global.get('kernel.disabled[\"' + msg.line + '\"]') || false;\nmsg.ui_update = {\n    'buttonColor': disabled ? msg.dictionary.option_color.off : msg.dictionary.option_color.on,\n    'label': disabled ? (msg.dictionary.period.manual || 'Manual') : (msg.dictionary.period.auto || 'Auto')\n};\nnode.send([null, null, null, msg ]);\n\nreturn;",
+        "func": "// Wait ui update\nmsg = await node.linkcall('ui - latency', msg);\n\nmsg.line = msg.payload.line;\n\n// Title\nconst title = global.get('kernel[\"line\"][\"' + msg.line + '\"]') || '';\n\nmsg.class = '';\nmsg.enabled = true;\nmsg.payload = title;\n\nnode.send([ msg, null, null, null ]);\n\n// Get memories (for equipmenets)\nconst equipments = global.get('kernel.equipments') || { }; // read\nconst states = global.get('kernel.state') || { }; // read\nconst meters = global.get('kernel.meter') || { }; // read\nconst counters = global.get('kernel.counters') || { }; // read\nconst definitions = global.get('kernel.counter') || { }; // read\nconst families = global.get('kernel.families') || { }; // read\n\n// Worst counter usage (in percent) by equipment, hidden counters are ignored\nlet worst = { };\nfor (const entity in meters) {\n    const esplit = entity.split('|');\n    const msplit = String(meters[entity]).split('|');\n    const family = families[esplit[0]] || '';\n\n    if (family === '' || counters[esplit[1]] !== family || typeof definitions[esplit[1]] !== 'string' || msplit[3] === 'off') {\n\n        continue;\n    }\n\n    const csplit = definitions[esplit[1]].split('|');\n    const limit = parseFloat(csplit[0]) || 0;\n    // Hours counter (from run meter) or calendar counter (days since last reset)\n    const current = /d$/.test(csplit[0])\n        ? Math.max(0, Math.floor((Date.now() - (Number(msplit[2]) || Date.now())) / 86400000))\n        : Math.round((Number(msplit[0]) || 0) * 10) / 10;\n    const percent = limit > 0 ? Math.round(current * 100 / limit) : 0;\n\n    worst[esplit[0]] = Math.max(worst[esplit[0]] === undefined ? 0 : worst[esplit[0]], percent);\n}\n\nlet c = 0;\nlet child = [];\nfor (const e in equipments) {\n    if (equipments[e] !== msg.line) {\n\n        continue;\n    }\n\n    // Counters: green under 75%, orange from 75%, red from 100%, hidden without counter\n    let alert = typeof worst[e] === 'number' ? (worst[e] < 75 ? msg.dictionary.option_color.on : (worst[e] < 100 ? msg.dictionary.option_color.median : msg.dictionary.option_color.off)) : msg.dictionary.option_color.hidden;\n    let alert_icon = typeof worst[e] === 'number' ? (worst[e] < 75 ? 'wrench-check' : (worst[e] < 100 ? 'wrench-clock' : 'wrench')) : 'wrench';\n    let alert_title = typeof worst[e] === 'number' ? worst[e] + '%' : '';\n\n    let heat = typeof states[e + '|heat'] === 'number' ? (states[e + '|heat'] ? msg.dictionary.option_color.on : msg.dictionary.option_color.empty) : msg.dictionary.option_color.hidden;\n    let heat_icon = typeof states[e + '|heat'] === 'number' ? ( states[e + '|heat'] ? 'radiator' : 'radiator-off') : 'heat-wave';\n\n    child[c++] = {\n        'line': msg.line,\n        'equipment': e,\n        'name': global.get('kernel.equipment[\"' + e + '\"]') || e,\n        'alert': '<i class=\"icon-in-row mdi mdi-' + alert_icon + '\" style=\"font-size: 2.2em; color: ' + alert + '\" title=\"' + alert_title + '\"></i>',\n        'heat': '<i class=\"icon-in-row mdi mdi-' + heat_icon + '\" style=\"font-size: 2.2em; color: '+ heat + '\" title=\"heat\"></i>'\n    };\n}\n\nmsg.payload = child;\n\nnode.send([ null, msg, null, null ]);\n\n// Line: slots of its schedule type (plant teams then free slots 1 to 4)\nconst plant = global.get('kernel.lines[\"' + msg.line + '\"]') || '';\nconst schedule = global.get('kernel.schedule[\"' + plant + '|' + global.get('kernel.lineschedule[\"' + msg.line + '\"]') + '\"]');\nconst steams = (typeof schedule === 'object' && schedule !== null && Array.isArray(schedule.teams)) ? schedule.teams : [];\nconst sslots = (typeof schedule === 'object' && schedule !== null && Array.isArray(schedule.slots)) ? schedule.slots.slice(0, 4) : [];\nconst split = String(global.get('kernel.period[\"' + msg.line + '\"]') || '').split('');\nconst periods = [ 'm', 'a', 'n', 'd', 's', '1', '2', '3', '4' ];\n\nfor (let i = 0; i < periods.length; i++) {\n    const p = periods[i];\n    const free = (/^[1-4]$/.test(p) && sslots[Number(p) - 1] && Array.isArray(sslots[Number(p) - 1].days)) ? sslots[Number(p) - 1] : undefined;\n    const used = free !== undefined || (steams.includes(p) && typeof global.get('kernel.team[\"' + plant + '|' + p + '\"]') === 'string');\n    msg.period = p;\n    msg.class = used ? '' : 'remove';\n    msg.ui_update = {\n        'buttonColor': split.includes(p) ? msg.dictionary.option_color.on : msg.dictionary.option_color.off,\n        'label': free !== undefined\n            ? ((typeof free.name === 'string' && free.name !== '') ? free.name : (msg.dictionary.option_schedule?.slot || 'Slot') + ' ' + p)\n            : (msg.dictionary.option_team[p] || p)\n    }\n    node.send([null, null, msg, null ]);\n}\nmsg.class = '';\n\n// Disabled (automatic / manual reserved to technical managers and administrators)\nconst disabled = global.get('kernel.disabled[\"' + msg.line + '\"]') || false;\nmsg.enabled = [ 'rt', 'admin' ].includes(msg.hmi?.level);\nmsg.ui_update = {\n    'buttonColor': disabled ? msg.dictionary.option_color.off : msg.dictionary.option_color.on,\n    'label': disabled ? (msg.dictionary.period.manual || 'Manual') : (msg.dictionary.period.auto || 'Auto')\n};\nnode.send([null, null, null, msg ]);\nmsg.enabled = true;\n\nreturn;",
         "outputs": 4,
         "timeout": 0,
         "noerr": 0,
@@ -15762,7 +15769,7 @@
         "group": "7190b289663a174d",
         "name": "map - detail - equipments",
         "label": "",
-        "order": 8,
+        "order": 12,
         "width": 0,
         "height": 0,
         "maxrows": 0,
@@ -15895,8 +15902,8 @@
         "z": "05f6b695d75a73cf",
         "g": "97f10c211b33ee2e",
         "name": "data",
-        "func": "switch (msg.period) {\n    case 'm': node.send([msg, null, null, null, null ]); break;\n    case 'a': node.send([null, msg, null, null, null ]); break;\n    case 'n': node.send([null, null, msg, null, null ]); break;\n    case 'd': node.send([null, null, null, msg, null ]); break;\n    case 's': node.send([null, null, null, null, msg ]); break;\n}\n\nreturn;",
-        "outputs": 5,
+        "func": "const outputs = [ 'm', 'a', 'n', 'd', 's', '1', '2', '3', '4' ];\nconst i = outputs.indexOf(msg.period);\n\nif (i >= 0) {\n    let out = outputs.map(() => null);\n    out[i] = msg;\n    node.send(out);\n}\n\nreturn;",
+        "outputs": 9,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -15919,6 +15926,18 @@
             ],
             [
                 "cfab8a9a98e54e95"
+            ],
+            [
+                "a24b53a6bfb24c03"
+            ],
+            [
+                "9c3be0de4f36578b"
+            ],
+            [
+                "9bb5cee15cf92dfa"
+            ],
+            [
+                "6be0ab6bcb599852"
             ]
         ]
     },
@@ -16043,6 +16062,166 @@
         ]
     },
     {
+        "id": "a24b53a6bfb24c03",
+        "type": "ui-button",
+        "z": "05f6b695d75a73cf",
+        "g": "97f10c211b33ee2e",
+        "group": "7190b289663a174d",
+        "name": "map - detail - 1",
+        "label": "",
+        "order": 7,
+        "width": "2",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "1",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 620,
+        "y": 760,
+        "wires": [
+            [
+                "e4709f79d028ec19"
+            ]
+        ]
+    },
+    {
+        "id": "9c3be0de4f36578b",
+        "type": "ui-button",
+        "z": "05f6b695d75a73cf",
+        "g": "97f10c211b33ee2e",
+        "group": "7190b289663a174d",
+        "name": "map - detail - 2",
+        "label": "",
+        "order": 8,
+        "width": "2",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "2",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 620,
+        "y": 800,
+        "wires": [
+            [
+                "e4709f79d028ec19"
+            ]
+        ]
+    },
+    {
+        "id": "9bb5cee15cf92dfa",
+        "type": "ui-button",
+        "z": "05f6b695d75a73cf",
+        "g": "97f10c211b33ee2e",
+        "group": "7190b289663a174d",
+        "name": "map - detail - 3",
+        "label": "",
+        "order": 9,
+        "width": "2",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "3",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 620,
+        "y": 840,
+        "wires": [
+            [
+                "e4709f79d028ec19"
+            ]
+        ]
+    },
+    {
+        "id": "6be0ab6bcb599852",
+        "type": "ui-button",
+        "z": "05f6b695d75a73cf",
+        "g": "97f10c211b33ee2e",
+        "group": "7190b289663a174d",
+        "name": "map - detail - 4",
+        "label": "",
+        "order": 10,
+        "width": "2",
+        "height": "1",
+        "emulateClick": false,
+        "tooltip": "",
+        "color": "",
+        "bgcolor": "",
+        "className": "",
+        "icon": "",
+        "iconPosition": "left",
+        "payload": "",
+        "payloadType": "str",
+        "topic": "4",
+        "topicType": "str",
+        "buttonColor": "",
+        "textColor": "",
+        "iconColor": "",
+        "enableClick": true,
+        "enablePointerdown": false,
+        "pointerdownPayload": "",
+        "pointerdownPayloadType": "str",
+        "enablePointerup": false,
+        "pointerupPayload": "",
+        "pointerupPayloadType": "str",
+        "x": 620,
+        "y": 880,
+        "wires": [
+            [
+                "e4709f79d028ec19"
+            ]
+        ]
+    },
+    {
         "id": "a9a840797469573f",
         "type": "ui-button",
         "z": "05f6b695d75a73cf",
@@ -16050,7 +16229,7 @@
         "group": "7190b289663a174d",
         "name": "map - detail - auto",
         "label": "",
-        "order": 7,
+        "order": 11,
         "width": "1",
         "height": "1",
         "emulateClick": false,
@@ -16088,7 +16267,7 @@
         "z": "05f6b695d75a73cf",
         "g": "97f10c211b33ee2e",
         "name": "data",
-        "func": "if (typeof msg.line !== 'string' || msg.line === '') {\n\n    return;\n}\n\nconst periods = (global.get('kernel.period[\"' + msg.line + '\"]') || '').split('');\n\nif (periods.includes(msg.topic)) {\n    for (let i = 0; i < periods.length; i++) {\n        if (periods[i] === msg.topic) {\n            periods.splice(i, 1);\n        }\n    }\n}\nelse {\n    periods.push(msg.topic)\n}\n\nglobal.set('kernel.period[\"' + msg.line + '\"]', periods.join(''));\n\ndelete msg.ui_update;\n\nmsg.payload = {\n    'line': msg.line\n};\n\nreturn msg;",
+        "func": "if (typeof msg.line !== 'string' || msg.line === '') {\n\n    return;\n}\n\n// Get user from UI element (the one who clicks)\ndelete msg.hmi;\nmsg = await node.linkcall('kernel - hmi', msg);\n\nif (global.get('describe.pages.period.level[\"' + msg.hmi.level + '\"]') !== true) {\n    msg.notice = msg.dictionary.option_notice.level_fail;\n    msg = await node.linkcall('ui - notice', msg);\n\n    return;\n}\n\n// Only slots of the line schedule type\nconst plant = global.get('kernel.lines[\"' + msg.line + '\"]') || '';\nconst schedule = global.get('kernel.schedule[\"' + plant + '|' + global.get('kernel.lineschedule[\"' + msg.line + '\"]') + '\"]');\nif (typeof schedule !== 'object' || schedule === null) {\n\n    return;\n}\nconst allowed = (Array.isArray(schedule.teams) ? schedule.teams : [])\n    .concat((Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).map((s, i) => (s && Array.isArray(s.days)) ? String(i + 1) : '').filter(Boolean));\nif (!allowed.includes(msg.topic)) {\n\n    return;\n}\n\nlet periods = String(global.get('kernel.period[\"' + msg.line + '\"]') || '').split('').filter(p => allowed.includes(p));\nperiods = periods.includes(msg.topic) ? periods.filter(p => p !== msg.topic) : periods.concat([ msg.topic ]);\n\nglobal.set('kernel.period[\"' + msg.line + '\"]', allowed.filter(p => periods.includes(p)).join(''));\n\ndelete msg.ui_update;\n\nmsg.payload = {\n    'line': msg.line\n};\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -16155,7 +16334,7 @@
         "z": "05f6b695d75a73cf",
         "g": "97f10c211b33ee2e",
         "name": "data",
-        "func": "if (typeof msg.line !== 'string' || msg.line === '') {\n\n    return;\n}\n\nglobal.set('kernel.disabled[\"' + msg.line + '\"]', !(global.get('kernel.disabled[\"' + msg.line + '\"]') || false));\n\ndelete msg.ui_update;\n\nmsg.payload = {\n    'line': msg.line\n};\n\nreturn msg;",
+        "func": "if (typeof msg.line !== 'string' || msg.line === '') {\n\n    return;\n}\n\n// Get user from UI element (the one who clicks)\ndelete msg.hmi;\nmsg = await node.linkcall('kernel - hmi', msg);\n\n// Automatic / manual is reserved to technical managers and administrators\nif (![ 'rt', 'admin' ].includes(msg.hmi.level)) {\n    msg.notice = msg.dictionary.option_notice.level_fail;\n    msg = await node.linkcall('ui - notice', msg);\n\n    return;\n}\n\nglobal.set('kernel.disabled[\"' + msg.line + '\"]', !(global.get('kernel.disabled[\"' + msg.line + '\"]') || false));\n\ndelete msg.ui_update;\n\nmsg.payload = {\n    'line': msg.line\n};\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -17266,82 +17445,22 @@
     },
     {
         "id": "d0bfea36099bd97c",
-        "type": "ui-table",
+        "type": "ui-template",
         "z": "51c4b2897d2c318c",
         "g": "744a665a3304c311",
         "group": "09b574b24dc3ba17",
-        "name": "period - table - fr",
-        "label": "",
+        "page": "",
+        "ui": "",
+        "name": "period - table",
         "order": 2,
         "width": 0,
         "height": 0,
-        "maxrows": 0,
+        "head": "",
+        "format": "<template>\n    <div class=\"oe-sched\" v-if=\"groups.length\">\n        <div class=\"oe-sched-group\" v-for=\"group in groups\" :key=\"group.sid\">\n            <div class=\"oe-sched-title\">{{ group.name }}</div>\n            <table class=\"oe-table\">\n                <thead>\n                    <tr>\n                        <th class=\"text-left\">{{ labels.line }}</th>\n                        <th class=\"text-center\" v-for=\"slot in group.slots\" :key=\"slot.id\" :title=\"slot.title\">{{ slot.label }}</th>\n                        <th class=\"text-center\">{{ labels.auto }}</th>\n                    </tr>\n                </thead>\n                <tbody>\n                    <tr v-for=\"row in group.rows\" :key=\"row.line\">\n                        <td class=\"oe-sched-line\" @click=\"send({ payload: { action: 'row', line: row.line, plant: row.plant } })\">{{ row.line_name }}</td>\n                        <td class=\"text-center\" v-for=\"slot in group.slots\" :key=\"slot.id\">\n                            <v-btn size=\"small\" variant=\"flat\" :color=\"row.cells[slot.id] ? colors.on : colors.off\" @click=\"send({ payload: { action: 'toggle', line: row.line, slot: slot.id } })\">{{ row.cells[slot.id] ? labels.enable : labels.disable }}</v-btn>\n                        </td>\n                        <td class=\"text-center\">\n                            <v-btn size=\"small\" variant=\"flat\" :disabled=\"!can_auto\" :color=\"row.auto ? colors.on : colors.off\" @click=\"send({ payload: { action: 'auto', line: row.line } })\">{{ row.auto ? labels.auto_on : labels.auto_off }}</v-btn>\n                        </td>\n                    </tr>\n                </tbody>\n            </table>\n        </div>\n    </div>\n</template>\n\n<script>\nexport default {\n    computed: {\n        data() {\n            return (this.msg && typeof this.msg.payload === 'object' && this.msg.payload !== null) ? this.msg.payload : { };\n        },\n        groups() {\n            return Array.isArray(this.data.groups) ? this.data.groups : [];\n        },\n        labels() {\n            return this.data.labels || { };\n        },\n        colors() {\n            return this.data.colors || { 'on': 'green', 'off': 'red' };\n        },\n        can_auto() {\n            return this.data.can_auto === true;\n        }\n    }\n}\n</script>\n\n<style>\n.oe-sched-group {\n    margin-bottom: 1.2em;\n}\n.oe-sched-title {\n    font-weight: 600;\n    font-size: 1.1em;\n    color: rgb(var(--v-theme-primary));\n    margin: 0.3em 0;\n}\n.oe-sched-line {\n    cursor: pointer;\n}\n.oe-sched-line:hover {\n    text-decoration: underline;\n}\n.oe-sched .v-btn {\n    min-width: 3em;\n    color: #ffffff !important;\n}\n.oe-table {\n    width: 100%;\n    border-collapse: collapse;\n}\n.oe-table th,\n.oe-table td {\n    padding: 0.3em 0.5em;\n    border-bottom: 1px solid var(--oe-lit);\n}\n.oe-table thead th {\n    background: var(--oe-lit);\n    color: var(--oe-text);\n    font-weight: 600;\n}\n</style>",
+        "storeOutMessages": true,
         "passthru": false,
-        "autocols": false,
-        "showSearch": false,
-        "deselect": true,
-        "selectionType": "click",
-        "columns": [
-            {
-                "title": "Ligne",
-                "key": "line_name",
-                "keyType": "key",
-                "type": "text",
-                "width": "",
-                "align": "start"
-            },
-            {
-                "title": "Matin",
-                "key": "tm",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Après-midi",
-                "key": "ta",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Nuit",
-                "key": "tn",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Journée",
-                "key": "td",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Samedi",
-                "key": "ts",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Automatique",
-                "key": "todisable_name",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            }
-        ],
-        "mobileBreakpoint": "sm",
-        "mobileBreakpointType": "defaults",
-        "action": "replace",
+        "resendOnRefresh": true,
+        "templateScope": "local",
         "className": "",
         "x": 740,
         "y": 240,
@@ -17423,93 +17542,6 @@
         "x": 1075,
         "y": 300,
         "wires": []
-    },
-    {
-        "id": "0cbca936c25fa514",
-        "type": "ui-table",
-        "z": "51c4b2897d2c318c",
-        "g": "744a665a3304c311",
-        "group": "09b574b24dc3ba17",
-        "name": "period - table - en",
-        "label": "",
-        "order": 3,
-        "width": 0,
-        "height": 0,
-        "maxrows": 0,
-        "passthru": false,
-        "autocols": false,
-        "showSearch": false,
-        "deselect": true,
-        "selectionType": "click",
-        "columns": [
-            {
-                "title": "Line",
-                "key": "line_name",
-                "keyType": "key",
-                "type": "text",
-                "width": "",
-                "align": "start"
-            },
-            {
-                "title": "Morning",
-                "key": "tm",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Afternoon",
-                "key": "ta",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Night",
-                "key": "tn",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Day",
-                "key": "td",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Saturday",
-                "key": "ts",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Automatic",
-                "key": "todisable_name",
-                "keyType": "key",
-                "type": "button",
-                "width": "",
-                "align": "start"
-            }
-        ],
-        "mobileBreakpoint": "sm",
-        "mobileBreakpointType": "defaults",
-        "action": "replace",
-        "className": "",
-        "x": 750,
-        "y": 300,
-        "wires": [
-            [
-                "88105ea3fcd56b54"
-            ]
-        ]
     },
     {
         "id": "f4f846fcf380110e",
@@ -17699,8 +17731,8 @@
         "z": "51c4b2897d2c318c",
         "g": "744a665a3304c311",
         "name": "periods",
-        "func": "if (msg.enabled !== true) {\n    // page is disabled\n\n    return [ msg, msg ];\n}\n\nmsg.payload = [ ];\n\nlet i = 0;\n\nconst enable = msg.dictionary.period.enable || '►';\nconst disable = msg.dictionary.period.disable || 'X';\nconst periods = { 'm': 0, 'a': 0, 'n': 0, 'd': 0, 's': 0 };\nconst plant = global.get('form[\"' + msg.hmi.id + '\"][\"plant\"]') || '';\nconst lines = global.get('kernel.lines') || { };\nconst states = global.get('kernel.state') || { };\n\nfor (const line in lines) {\n    if (lines[line] === plant) {\n        let row = {};\n\n        for (const state in states) {\n            let ssplit = state.split('|');\n            if (line === global.get('kernel.equipments[\"' + ssplit[0] + '\"]')\n                && [ 'heatswitch', 'heatlink', 'heattoggle', 'heatpulse' ].includes(ssplit[1])\n            ) {\n                row.equipment = ssplit[0];\n                row.component = ssplit[1];\n                row.plant = plant;\n                row.plant_name = global.get('kernel.plant[\"' + row.plant + '\"]') || '';\n                row.line = line;\n                row.line_name = global.get('kernel.line[\"' + row.line + '\"]') || '';\n                row.line_full = row.line_name + '( ' + row.line + ')';\n                row.todisable = global.get('kernel.disabled[\"' + row.line + '\"]') === true ? false : true;\n                row.todisable_name = row.todisable ? enable : disable;\n\n                let period = global.get('kernel.period[\"' + row.line + '\"]') || '';\n                for (const team in periods) {\n                    row[team] = period.match((new RegExp('(' + team + ')'))) !== null ? 1 : 0;\n                    row[\"t\" + team] = row[team] === 1 ? enable : disable;\n                }\n\n                msg.payload[i++] = row; \n\n                break;\n            }\n        }\n    }\n}\n\n// sort\nif (i > 0) {\n    msg.class = '';\n    msg.enabled = true;\n    msg.payload.sort((a, b) => a.line_full.localeCompare(b.line_full));\n}\n\n// lang\nif (msg.hmi.lang === 'fr') {\n\n    return [ msg, null ];\n}\n\nreturn [ null, msg ];",
-        "outputs": 2,
+        "func": "if (msg.enabled !== true) {\n    // page is disabled\n    msg.payload = { 'groups': [ ] };\n\n    return msg;\n}\n\nconst plant = global.get('form[\"' + msg.hmi.id + '\"][\"plant\"]') || '';\nconst lines = global.get('kernel.lines') || { };\nconst states = global.get('kernel.state') || { };\nconst equipments = global.get('kernel.equipments') || { };\nconst teams = global.get('kernel.team') || { };\nconst schedules = global.get('kernel.schedule') || { };\nconst lineschedules = global.get('kernel.lineschedule') || { };\nconst words = msg.dictionary.option_schedule || { };\nconst days = (words.days || 'Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(',');\n\n// Slots of a schedule type: plant teams then free slots (ids 1 to 4)\nconst slotsOf = (schedule) => {\n    let slots = [ ];\n    for (const team of (Array.isArray(schedule.teams) ? schedule.teams : [])) {\n        if (typeof teams[plant + '|' + team] === 'string') {\n            slots.push({\n                'id': team,\n                'label': msg.dictionary.option_team[team] || team,\n                'title': teams[plant + '|' + team].split('|').join(' - ')\n            });\n        }\n    }\n    (Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).forEach((slot, i) => {\n        if (!slot || !Array.isArray(slot.days)) {\n\n            return;\n        }\n        const when = (slot.days || []).map(d => days[d] || d).join(' ') + ' ' + slot.start + ' - ' + slot.end;\n        slots.push({\n            'id': String(i + 1),\n            'label': (typeof slot.name === 'string' && slot.name !== '') ? slot.name : when,\n            'title': when\n        });\n    });\n\n    return slots;\n};\n\nlet groups = { };\n\nfor (const line in lines) {\n    if (lines[line] !== plant) {\n\n        continue;\n    }\n\n    // only lines with a heat component\n    let equipment = '';\n    for (const state in states) {\n        let ssplit = state.split('|');\n        if (equipments[ssplit[0]] === line && [ 'heatswitch', 'heatlink', 'heattoggle', 'heatpulse' ].includes(ssplit[1])) {\n            equipment = ssplit[0];\n\n            break;\n        }\n    }\n    if (equipment === '') {\n\n        continue;\n    }\n\n    const sid = typeof schedules[plant + '|' + lineschedules[line]] === 'object' ? lineschedules[line] : '';\n    if (typeof groups[sid] !== 'object') {\n        groups[sid] = sid === ''\n            ? { 'sid': '', 'name': words.none || 'No schedule', 'slots': [ ], 'rows': [ ] }\n            : { 'sid': sid, 'name': schedules[plant + '|' + sid].name || sid, 'slots': slotsOf(schedules[plant + '|' + sid]), 'rows': [ ] };\n    }\n\n    const period = String(global.get('kernel.period[\"' + line + '\"]') || '');\n    let row = {\n        'plant': plant,\n        'line': line,\n        'line_name': global.get('kernel.line[\"' + line + '\"]') || line,\n        'equipment': equipment,\n        'auto': global.get('kernel.disabled[\"' + line + '\"]') !== true,\n        'cells': { }\n    };\n    for (const slot of groups[sid].slots) {\n        row.cells[slot.id] = period.includes(slot.id);\n    }\n    groups[sid].rows.push(row);\n}\n\n// Sort: types by name (lines without type last), lines by name\nlet list = Object.values(groups).sort((a, b) => a.sid === '' ? 1 : (b.sid === '' ? -1 : a.name.localeCompare(b.name)));\nfor (const group of list) {\n    group.rows.sort((a, b) => a.line_name.localeCompare(b.line_name));\n}\n\nmsg.payload = {\n    'groups': list,\n    'can_auto': [ 'rt', 'admin' ].includes(msg.hmi.level),\n    'colors': {\n        'on': msg.dictionary.option_color.on,\n        'off': msg.dictionary.option_color.off\n    },\n    'labels': {\n        'line': msg.hmi.lang === 'fr' ? 'Ligne' : 'Line',\n        'auto': msg.hmi.lang === 'fr' ? 'Automatique' : 'Automatic',\n        'auto_on': msg.dictionary.period.auto || 'Auto',\n        'auto_off': msg.dictionary.period.manual || 'Manual',\n        'enable': msg.dictionary.period.enable || '►',\n        'disable': msg.dictionary.period.disable || 'X'\n    }\n};\n\nif (list.length > 0) {\n    msg.class = '';\n    msg.enabled = true;\n}\n\nreturn msg;",
+        "outputs": 1,
         "timeout": 0,
         "noerr": 0,
         "initialize": "",
@@ -17711,9 +17743,6 @@
         "wires": [
             [
                 "d0bfea36099bd97c"
-            ],
-            [
-                "0cbca936c25fa514"
             ]
         ]
     },
@@ -17723,7 +17752,7 @@
         "z": "51c4b2897d2c318c",
         "g": "744a665a3304c311",
         "name": "data",
-        "func": "// Do form action\n\n// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\nlet newMsg = {\n    'topic': '',\n    'payload': '',\n    'hmi': msg.hmi,\n    'dictionary': msg.dictionary,\n    '_client': msg._client,\n    'enabled': true\n};\n\nif (msg.action === 'button_click') {\n    if (global.get('describe.pages.period.level[\"' + msg.hmi.level + '\"]') === true) {\n        if (msg.column === 'todisable_name') {\n            // kernel.disabled\n            newMsg['kernel'] = {\n                'type': 'disabled',\n                'entity': msg.payload.line,\n                'value': msg.payload.todisable,\n                'loop': false\n            };\n\n            return [ newMsg, null ];\n        } else {\n            // kernel.period\n            newMsg['kernel'] = {\n                'type': 'period',\n                'entity': msg.payload.line,\n                'value': (msg.column === 'tm' ? (msg.payload.m === 1 ? '' : 'm') : msg.payload.m === 1 ? 'm' : '') + (msg.column === 'ta' ? (msg.payload.a === 1 ? '' : 'a') : msg.payload.a === 1 ? 'a' : '') + (msg.column === 'tn' ? (msg.payload.n === 1 ? '' : 'n') : msg.payload.n === 1 ? 'n' : '') + (msg.column === 'td' ? (msg.payload.d === 1 ? '' : 'd') : msg.payload.d === 1 ? 'd' : '') + (msg.column === 'ts' ? (msg.payload.s === 1 ? '' : 's') : msg.payload.s === 1 ? 's' : ''),\n                'loop': false\n            };\n\n            return [ newMsg, null ];\n        }\n    } else {\n        // UI notice\n        msg.notice = msg.dictionary.option_notice.level_fail;\n        msg = await node.linkcall('ui - notice', msg);\n\n        return;\n    }\n\n} else if (msg.action === 'row_click') {\n    // Get memories\n    let form = global.get('form'); // autoupdate\n\n    form[msg.hmi.id][\"plant\"] = msg.payload.plant;\n    form[msg.hmi.id][\"line\"] = msg.payload.line;\n    form[msg.hmi.id][\"equipment\"] = '';\n\n    newMsg.hmi.tab = global.get('describe.pages.detail.tab') || 0;\n    newMsg.hmi.page = global.get('describe.pages.detail.name') || '';\n    newMsg.payload = newMsg.hmi.tab;\n\n    return [ null, newMsg ];\n}\n\nreturn;",
+        "func": "// Do form action\n\n// Get user from UI element\nmsg = await node.linkcall('kernel - hmi', msg);\n\nlet newMsg = {\n    'topic': '',\n    'payload': '',\n    'hmi': msg.hmi,\n    'dictionary': msg.dictionary,\n    '_client': msg._client,\n    'enabled': true\n};\n\nconst action = msg.payload?.action || '';\nconst line = String(msg.payload?.line || '');\n\nif (action === 'toggle' || action === 'auto') {\n    if (global.get('describe.pages.period.level[\"' + msg.hmi.level + '\"]') !== true\n        // Automatic / manual is reserved to technical managers and administrators\n        || (action === 'auto' && ![ 'rt', 'admin' ].includes(msg.hmi.level))\n    ) {\n        // UI notice\n        msg.notice = msg.dictionary.option_notice.level_fail;\n        msg = await node.linkcall('ui - notice', msg);\n\n        return;\n    }\n\n    const plant = global.get('kernel.lines[\"' + line + '\"]');\n    if (typeof plant !== 'string') {\n\n        return;\n    }\n\n    if (action === 'auto') {\n        // kernel.disabled\n        newMsg['kernel'] = {\n            'type': 'disabled',\n            'entity': line,\n            'value': global.get('kernel.disabled[\"' + line + '\"]') !== true,\n            'loop': false\n        };\n\n        return [ newMsg, null ];\n    }\n\n    // kernel.period: only slots of the line schedule type\n    const schedule = global.get('kernel.schedule[\"' + plant + '|' + global.get('kernel.lineschedule[\"' + line + '\"]') + '\"]');\n    if (typeof schedule !== 'object' || schedule === null) {\n\n        return;\n    }\n    const allowed = (Array.isArray(schedule.teams) ? schedule.teams : [])\n        .concat((Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).map((s, i) => (s && Array.isArray(s.days)) ? String(i + 1) : '').filter(Boolean));\n    const slot = String(msg.payload.slot || '');\n    if (!allowed.includes(slot)) {\n\n        return;\n    }\n\n    let period = String(global.get('kernel.period[\"' + line + '\"]') || '').split('').filter(p => allowed.includes(p));\n    period = period.includes(slot) ? period.filter(p => p !== slot) : period.concat([ slot ]);\n\n    newMsg['kernel'] = {\n        'type': 'period',\n        'entity': line,\n        'value': allowed.filter(p => period.includes(p)).join(''),\n        'loop': false\n    };\n\n    return [ newMsg, null ];\n\n} else if (action === 'row') {\n    // Get memories\n    let form = global.get('form'); // autoupdate\n\n    form[msg.hmi.id][\"plant\"] = msg.payload.plant;\n    form[msg.hmi.id][\"line\"] = line;\n    form[msg.hmi.id][\"equipment\"] = '';\n\n    newMsg.hmi.tab = global.get('describe.pages.detail.tab') || 0;\n    newMsg.hmi.page = global.get('describe.pages.detail.name') || '';\n    newMsg.payload = newMsg.hmi.tab;\n\n    return [ null, newMsg ];\n}\n\nreturn;",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -17923,7 +17952,7 @@
         "z": "51c4b2897d2c318c",
         "g": "46483f79a033d950",
         "name": "data",
-        "func": "\nmsg.flow = env.get('NR_FLOW_NAME');\n\nmsg.payload = {\n    'tab': 4,\n    'id': '4d7d40fad3a281d3',\n    'name': 'ui - page - period',\n    'icon': 'mdi-clock',\n    'level': {\n        'admin': true,\n        'rt': true,\n        'tech': true,\n        'rp': true,\n        'prod': true\n    }\n};\n\nmsg = await node.linkcall('kernel - page', msg);\n\n// Register page dictionary\nmsg.payload = {\n    'en': {\n        'page': 'Programs'\n    },\n    'fr': {\n        'page': 'Programmes',\n        'enable': '►',\n        'disable': 'X',\n        'state_title':'Etat actuel : ',\n        'state_help':'► est activé,  X est désactivé',\n    }\n};\n\nmsg = await node.linkcall('kernel - dictionary', msg);\n\nreturn;",
+        "func": "\nmsg.flow = env.get('NR_FLOW_NAME');\n\nmsg.payload = {\n    'tab': 4,\n    'id': '4d7d40fad3a281d3',\n    'name': 'ui - page - period',\n    'icon': 'mdi-clock',\n    'level': {\n        'admin': true,\n        'rt': true,\n        'tech': true,\n        'rp': true,\n        'prod': true\n    }\n};\n\nmsg = await node.linkcall('kernel - page', msg);\n\n// Register page dictionary\nmsg.payload = {\n    'en': {\n        'page': 'Programs',\n        'auto': 'Auto',\n        'manual': 'Manual'\n    },\n    'fr': {\n        'page': 'Programmes',\n        'enable': '►',\n        'disable': 'X',\n        'state_title':'Etat actuel : ',\n        'state_help':'► est activé,  X est désactivé',\n        'auto': 'Auto',\n        'manual': 'Manuel',\n    }\n};\n\nmsg = await node.linkcall('kernel - dictionary', msg);\n\nreturn;",
         "outputs": 0,
         "timeout": 0,
         "noerr": 0,
@@ -20197,48 +20226,16 @@
         "selectionType": "none",
         "columns": [
             {
-                "title": "Matin",
-                "key": "m",
+                "title": "Créneau",
+                "key": "slot",
                 "keyType": "key",
-                "type": "color",
+                "type": "text",
                 "width": "",
-                "align": "center"
+                "align": "start"
             },
             {
-                "title": "Après-midi",
-                "key": "a",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Nuit",
-                "key": "n",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Journée",
-                "key": "d",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Samedi",
-                "key": "s",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Actif",
-                "key": "disabled",
+                "title": "Programmé",
+                "key": "state",
                 "keyType": "key",
                 "type": "color",
                 "width": "",
@@ -21414,48 +21411,16 @@
         "selectionType": "none",
         "columns": [
             {
-                "title": "Morning",
-                "key": "m",
+                "title": "Slot",
+                "key": "slot",
                 "keyType": "key",
-                "type": "color",
+                "type": "text",
                 "width": "",
-                "align": "center"
+                "align": "start"
             },
             {
-                "title": "Afternoon",
-                "key": "a",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Night",
-                "key": "n",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Day",
-                "key": "d",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Saturday",
-                "key": "s",
-                "keyType": "key",
-                "type": "color",
-                "width": "",
-                "align": "center"
-            },
-            {
-                "title": "Active",
-                "key": "disabled",
+                "title": "Scheduled",
+                "key": "state",
                 "keyType": "key",
                 "type": "color",
                 "width": "",
@@ -21597,7 +21562,7 @@
         "z": "852390cb9559e176",
         "g": "6d125a0d231d55d4",
         "name": "periods",
-        "func": "let hideMsg = {\n    'topic': '',\n    'payload': '',\n    'class': 'remove',\n    'enabled': false,\n    'hmi': msg.hmi,\n    'dictionary': msg.dictionary\n};\n\nmsg.hide = ['ui - group - detail - period'];\nmsg = await node.linkcall('ui - group', msg);\n//node.send([ hideMsg, hideMsg, hideMsg ]);\n\n\nif (typeof msg.enabled !== 'boolean' || msg.enabled !== false) {\n\n    let line = global.get('form[\"' + msg.hmi.id + '\"][\"line\"]') || '-';\n    let period = global.get('kernel.period[\"' + line + '\"]');\n\n    // Linx printers have no periods\n    const equipment = global.get('form[\"' + msg.hmi.id + '\"][\"equipment\"]') || '';\n    const linxfamily = global.get('kernel.app.linxfamily') || '';\n    if (linxfamily !== '' && global.get('kernel.families[\"' + equipment + '\"]') === linxfamily) {\n        period = undefined;\n    }\n\n    if (typeof period === 'string') {\n        msg.show = ['ui - group - detail - period'];\n        msg = await node.linkcall('ui - group', msg);\n        msg = await node.linkcall('ui - latency', msg);\n\n        msg.payload = msg.dictionary.period.page || 'Period';\n        node.send([msg, null, null]);\n\n        msg.payload = {\n            'm': msg.dictionary.option_color.off,\n            'a': msg.dictionary.option_color.off,\n            'n': msg.dictionary.option_color.off,\n            'd': msg.dictionary.option_color.off,\n            's': msg.dictionary.option_color.off\n        };\n        for (const team in msg.payload) {\n            if (period.match((new RegExp('(' + team + ')'))) !== null) {\n                msg.payload[team] = msg.dictionary.option_color.on;\n            }\n        }\n        msg.payload.disabled = (global.get('kernel.disabled[\"' + line + '\"]') || false) === true ? msg.dictionary.option_color.off : msg.dictionary.option_color.on;\n\n        if (msg.hmi.lang === 'fr') {\n\n            return [ null, msg, null ];\n        }\n\n        return [ null, null, msg ];\n    }\n}\n\nreturn;",
+        "func": "let hideMsg = {\n    'topic': '',\n    'payload': '',\n    'class': 'remove',\n    'enabled': false,\n    'hmi': msg.hmi,\n    'dictionary': msg.dictionary\n};\n\nmsg.hide = ['ui - group - detail - period'];\nmsg = await node.linkcall('ui - group', msg);\n//node.send([ hideMsg, hideMsg, hideMsg ]);\n\n\nif (typeof msg.enabled !== 'boolean' || msg.enabled !== false) {\n\n    let line = global.get('form[\"' + msg.hmi.id + '\"][\"line\"]') || '-';\n    let period = global.get('kernel.period[\"' + line + '\"]');\n\n    // Linx printers have no periods\n    const equipment = global.get('form[\"' + msg.hmi.id + '\"][\"equipment\"]') || '';\n    const linxfamily = global.get('kernel.app.linxfamily') || '';\n    if (linxfamily !== '' && global.get('kernel.families[\"' + equipment + '\"]') === linxfamily) {\n        period = undefined;\n    }\n\n    if (typeof period === 'string') {\n        msg.show = ['ui - group - detail - period'];\n        msg = await node.linkcall('ui - group', msg);\n        msg = await node.linkcall('ui - latency', msg);\n\n        const plant = global.get('kernel.lines[\"' + line + '\"]') || '';\n        const schedule = global.get('kernel.schedule[\"' + plant + '|' + global.get('kernel.lineschedule[\"' + line + '\"]') + '\"]');\n        const words = msg.dictionary.option_schedule || { };\n        const days = (words.days || 'Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(',');\n\n        msg.payload = (msg.dictionary.period.page || 'Period') + ' : ' + ((typeof schedule === 'object' && schedule !== null) ? (schedule.name || '') : (words.none || 'No schedule'));\n        node.send([msg, null, null]);\n\n        // One row by slot of the line schedule type, then automatic mode\n        const on = msg.dictionary.option_color.on;\n        const off = msg.dictionary.option_color.off;\n        msg.payload = [ ];\n        if (typeof schedule === 'object' && schedule !== null) {\n            for (const team of (Array.isArray(schedule.teams) ? schedule.teams : [])) {\n                const hours = global.get('kernel.team[\"' + plant + '|' + team + '\"]');\n                if (typeof hours === 'string') {\n                    msg.payload.push({\n                        'slot': (msg.dictionary.option_team[team] || team) + ' (' + hours.split('|').join(' - ') + ')',\n                        'state': period.includes(team) ? on : off\n                    });\n                }\n            }\n            (Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).forEach((slot, i) => {\n                if (!slot || !Array.isArray(slot.days)) {\n\n                    return;\n                }\n                const when = (slot.days || []).map(d => days[d] || d).join(' ') + ' ' + slot.start + ' - ' + slot.end;\n                msg.payload.push({\n                    'slot': (typeof slot.name === 'string' && slot.name !== '') ? slot.name + ' (' + when + ')' : when,\n                    'state': period.includes(String(i + 1)) ? on : off\n                });\n            });\n        }\n        msg.payload.push({\n            'slot': msg.dictionary.period.auto || 'Auto',\n            'state': (global.get('kernel.disabled[\"' + line + '\"]') || false) === true ? off : on\n        });\n\n        // Show the table of the user lang only\n        msg.class = '';\n        const hidden = { ...msg, 'payload': [ ], 'class': 'remove' };\n        if (msg.hmi.lang === 'fr') {\n\n            return [ null, msg, hidden ];\n        }\n\n        return [ null, hidden, msg ];\n    }\n}\n\nreturn;",
         "outputs": 3,
         "timeout": 0,
         "noerr": 0,
@@ -29466,6 +29431,7 @@
         "name": "tree - select",
         "mode": "link",
         "links": [
+            "9e0ef0f4f82e6cbe",
             "1bd9c70a5be52bdc",
             "2e622bfdffcf772f",
             "636d0d23ef67c933",
@@ -38586,7 +38552,7 @@
         "z": "64ce08af468b8197",
         "g": "1b6332baa80f468b",
         "name": "data",
-        "func": "// Build list selector\n\n// Check if required page is current flow\nmsg.flow = env.get('NR_FLOW_NAME');\nmsg = await node.linkcall('ui - tab', msg);\n\nmsg.menu = {\n    'plant': msg.dictionary.option_name.plants,\n    'line': msg.dictionary.option_name.lines,\n    'equipment': msg.dictionary.option_name.equipments,\n    'family': msg.dictionary.option_name.families,\n    'linx': msg.dictionary.option_name.linx || 'Linx',\n    'counter': msg.dictionary.option_name.counters,\n    'device': msg.dictionary.option_name.devices,\n    'component': msg.dictionary.option_name.components,\n    //'alert': msg.dictionary.option_name.alerts,\n    'team': msg.dictionary.option_name.teams,\n    'day': msg.dictionary.option_name.day,\n    'holiday': msg.dictionary.option_name.holidays,\n    'map': msg.dictionary.option_name.maps,\n    'location': msg.dictionary.option_name.locations\n};\n\nconst limit = ['plant', 'device', 'map', 'holiday'];\n\nmsg.hide = [];\n\nfor (const k in msg.menu) {\n    msg.hide.push('ui - group - tree - ' + k);\n}\n\nmsg = await node.linkcall('ui - group', msg);\n\n//node.send([msg, msg]);\n\nif (!msg.enabled) {\n    msg.list = '';\n\n    return [msg, msg];\n}\n\nmsg.payload = '';\nmsg.class = '';\nmsg.enabled = true;\nmsg.ui_update = {\n    'options': []\n};\n\n// Keep user menu keys for tree - menu (msg.menu is lost on click)\nif (typeof global.get('menu') !== 'object') {\n    global.set('menu', { });\n}\nlet menu = global.get('menu'); // autoupdate\nmenu[msg.hmi.id] = { ...(menu[msg.hmi.id] || { }), 'tree': [] };\n\nfor (const k in msg.menu) {\n    if (msg.hmi.level !== 'admin' && limit.includes(k)) {\n\n        continue;\n    }\n\n    msg.ui_update.options.push({ \n        'value': k,\n        'label': msg.menu[k]\n    });\n    menu[msg.hmi.id]['tree'].push(k);\n}\n\nreturn [ null, msg ];",
+        "func": "// Build list selector\n\n// Check if required page is current flow\nmsg.flow = env.get('NR_FLOW_NAME');\nmsg = await node.linkcall('ui - tab', msg);\n\nmsg.menu = {\n    'plant': msg.dictionary.option_name.plants,\n    'line': msg.dictionary.option_name.lines,\n    'equipment': msg.dictionary.option_name.equipments,\n    'family': msg.dictionary.option_name.families,\n    'linx': msg.dictionary.option_name.linx || 'Linx',\n    'counter': msg.dictionary.option_name.counters,\n    'device': msg.dictionary.option_name.devices,\n    'component': msg.dictionary.option_name.components,\n    //'alert': msg.dictionary.option_name.alerts,\n    'team': msg.dictionary.option_name.teams,\n    'schedule': msg.dictionary.option_name.schedules || 'Schedules',\n    'day': msg.dictionary.option_name.day,\n    'holiday': msg.dictionary.option_name.holidays,\n    'map': msg.dictionary.option_name.maps,\n    'location': msg.dictionary.option_name.locations\n};\n\nconst limit = ['plant', 'device', 'map', 'holiday'];\n\nmsg.hide = [];\n\nfor (const k in msg.menu) {\n    msg.hide.push('ui - group - tree - ' + k);\n}\n\nmsg = await node.linkcall('ui - group', msg);\n\n//node.send([msg, msg]);\n\nif (!msg.enabled) {\n    msg.list = '';\n\n    return [msg, msg];\n}\n\nmsg.payload = '';\nmsg.class = '';\nmsg.enabled = true;\nmsg.ui_update = {\n    'options': []\n};\n\n// Keep user menu keys for tree - menu (msg.menu is lost on click)\nif (typeof global.get('menu') !== 'object') {\n    global.set('menu', { });\n}\nlet menu = global.get('menu'); // autoupdate\nmenu[msg.hmi.id] = { ...(menu[msg.hmi.id] || { }), 'tree': [] };\n\nfor (const k in msg.menu) {\n    if (msg.hmi.level !== 'admin' && limit.includes(k)) {\n\n        continue;\n    }\n    // Schedule types: technical managers and administrators\n    if (k === 'schedule' && ![ 'admin', 'rt' ].includes(msg.hmi.level)) {\n\n        continue;\n    }\n\n    msg.ui_update.options.push({ \n        'value': k,\n        'label': msg.menu[k]\n    });\n    menu[msg.hmi.id]['tree'].push(k);\n}\n\nreturn [ null, msg ];",
         "outputs": 2,
         "timeout": 0,
         "noerr": 0,
@@ -41372,6 +41338,131 @@
                 "9ef489e89b67f274"
             ]
         ]
+    },
+    {
+        "id": "696679ea8bc9321a",
+        "type": "group",
+        "z": "64ce08af468b8197",
+        "name": "tree - schedule",
+        "style": {
+            "fill": "#6f2fa0",
+            "fill-opacity": "0.05",
+            "label": true
+        },
+        "nodes": [
+            "9e0ef0f4f82e6cbe",
+            "e2f2a7981c5c994f",
+            "e97b2528c2eecbe7",
+            "56a4dfe46acebd6f",
+            "34c3911b9b1806f3"
+        ],
+        "x": 94,
+        "y": 5600,
+        "w": 752,
+        "h": 122
+    },
+    {
+        "id": "9e0ef0f4f82e6cbe",
+        "type": "link in",
+        "z": "64ce08af468b8197",
+        "g": "696679ea8bc9321a",
+        "name": "tree - schedule",
+        "links": [
+            "d5a2492cd9b261b1"
+        ],
+        "x": 149,
+        "y": 5660,
+        "wires": [
+            [
+                "e2f2a7981c5c994f"
+            ]
+        ]
+    },
+    {
+        "id": "e2f2a7981c5c994f",
+        "type": "function",
+        "z": "64ce08af468b8197",
+        "g": "696679ea8bc9321a",
+        "name": "data",
+        "func": "// Build schedule types form (plant teams, schedule types, lines)\n\nif (msg.list !== 'schedule') {\n\n    return;\n}\n\nmsg = await node.linkcall('kernel - hmi', msg);\n\nif (![ 'admin', 'rt' ].includes(msg.hmi.level)) {\n\n    return;\n}\n\nconst kernel = global.get('kernel');\nconst words = msg.dictionary.option_schedule || { };\nconst schedules = kernel.schedule || { };\nconst lineschedules = kernel.lineschedule || { };\n\nlet plants = [ ];\nlet data = { };\n\nfor (const plant in kernel.plant) {\n    // user limited to one plant\n    if (msg.hmi.plant !== '' && msg.hmi.plant !== plant) {\n\n        continue;\n    }\n    plants.push({ 'value': plant, 'label': kernel.plant[plant] || plant });\n\n    let block = { 'teams': [ ], 'schedules': [ ], 'lines': [ ] };\n\n    for (const team of [ 'm', 'a', 'n', 'd', 's' ]) {\n        const hours = kernel.team[plant + '|' + team];\n        if (typeof hours === 'string') {\n            block.teams.push({ 'id': team, 'label': msg.dictionary.option_team[team] || team, 'hours': hours.split('|').join(' - ') });\n        }\n    }\n\n    for (const line in kernel.lines) {\n        if (kernel.lines[line] === plant) {\n            const sid = typeof schedules[plant + '|' + lineschedules[line]] === 'object' ? lineschedules[line] : '';\n            block.lines.push({ 'line': line, 'name': kernel.line[line] || line, 'sid': sid });\n        }\n    }\n    block.lines.sort((a, b) => a.name.localeCompare(b.name));\n\n    for (const key in schedules) {\n        const ksplit = key.split('|');\n        if (ksplit[0] === plant) {\n            block.schedules.push({\n                'sid': ksplit[1],\n                'name': schedules[key].name || ksplit[1],\n                'teams': schedules[key].teams || [ ],\n                'slots': schedules[key].slots || [ ],\n                'count': block.lines.filter(l => l.sid === ksplit[1]).length\n            });\n        }\n    }\n    block.schedules.sort((a, b) => a.name.localeCompare(b.name));\n\n    data[plant] = block;\n}\n// plants with teams first (reserved plant last)\nplants.sort((a, b) => (data[b.value].teams.length > 0) - (data[a.value].teams.length > 0) || a.label.localeCompare(b.label));\nconst formPlant = global.get('form[\"' + msg.hmi.id + '\"][\"plant\"]') || '';\n\nconst selected = msg.selected;\ndelete msg.selected;\n\nmsg.payload = {\n    'labels': { ...words,\n        'plant': msg.dictionary.option_name.plant || 'Plant',\n        'save': msg.dictionary.option_action.save || 'Save',\n        'delete': msg.dictionary.option_action.delete || 'Delete'\n    },\n    'days': (words.days || 'Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(','),\n    'plants': plants,\n    'plant': msg.hmi.plant !== '' ? msg.hmi.plant : (typeof data[formPlant] === 'object' ? formPlant : (plants[0]?.value || '')),\n    'data': data\n};\nif (typeof selected === 'string') {\n    msg.payload.selected = selected;\n}\nmsg.class = '';\nmsg.enabled = true;\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 284,
+        "y": 5660,
+        "wires": [
+            [
+                "e97b2528c2eecbe7"
+            ]
+        ]
+    },
+    {
+        "id": "e97b2528c2eecbe7",
+        "type": "ui-template",
+        "z": "64ce08af468b8197",
+        "g": "696679ea8bc9321a",
+        "group": "f7aa958f687966f6",
+        "page": "",
+        "ui": "",
+        "name": "tree - schedule - form",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "head": "",
+        "format": "<template>\n    <div class=\"oe-schedule\" v-if=\"plants.length\">\n        <p class=\"oe-schedule-help\">{{ labels.help }}</p>\n\n        <v-select v-model=\"plant\" :items=\"plants\" item-title=\"label\" item-value=\"value\" :label=\"labels.plant\" density=\"compact\" variant=\"outlined\" hide-details @update:model-value=\"pick('')\"></v-select>\n\n        <div class=\"oe-schedule-types\" v-if=\"plant\">\n            <v-btn v-for=\"s in schedules\" :key=\"s.sid\" size=\"small\" :variant=\"sid === s.sid && editing ? 'flat' : 'outlined'\" color=\"primary\" @click=\"pick(s.sid)\">{{ s.name }} ({{ s.count }})</v-btn>\n            <v-btn size=\"small\" :variant=\"sid === '' && editing ? 'flat' : 'outlined'\" color=\"primary\" @click=\"pick('')\">+ {{ labels.new }}</v-btn>\n        </div>\n\n        <div class=\"oe-schedule-form\" v-if=\"plant && editing\">\n            <v-text-field v-model=\"form.name\" :label=\"labels.name\" density=\"compact\" variant=\"outlined\" hide-details maxlength=\"40\"></v-text-field>\n\n            <div class=\"oe-schedule-sub\">{{ labels.teams }}</div>\n            <div class=\"oe-schedule-teams\">\n                <v-checkbox v-for=\"t in teams\" :key=\"t.id\" v-model=\"form.teams\" :value=\"t.id\" :label=\"t.label + ' (' + t.hours + ')'\" density=\"compact\" hide-details></v-checkbox>\n            </div>\n\n            <div class=\"oe-schedule-sub\">{{ labels.slots }}</div>\n            <div class=\"oe-schedule-slot\" v-for=\"(slot, i) in form.slots\" :key=\"i\">\n                <template v-if=\"slot\">\n                    <div class=\"oe-schedule-slot-head\">\n                        <strong>{{ labels.slot }} {{ i + 1 }}</strong>\n                        <v-btn size=\"x-small\" variant=\"text\" color=\"error\" @click=\"form.slots[i] = null\">✕</v-btn>\n                    </div>\n                    <div class=\"oe-schedule-days\">\n                        <v-btn v-for=\"(d, n) in days\" :key=\"n\" size=\"small\" :variant=\"slot.days.includes(n) ? 'flat' : 'outlined'\" color=\"primary\" @click=\"toggleDay(slot, n)\">{{ d }}</v-btn>\n                    </div>\n                    <div class=\"oe-schedule-times\">\n                        <v-text-field v-model=\"slot.start\" type=\"time\" :label=\"labels.start\" density=\"compact\" variant=\"outlined\" hide-details></v-text-field>\n                        <v-text-field v-model=\"slot.end\" type=\"time\" :label=\"labels.end\" density=\"compact\" variant=\"outlined\" hide-details></v-text-field>\n                        <v-text-field v-model=\"slot.name\" :label=\"labels.slot_name\" density=\"compact\" variant=\"outlined\" hide-details maxlength=\"30\"></v-text-field>\n                    </div>\n                </template>\n            </div>\n            <v-btn v-if=\"form.slots.some(s => !s)\" size=\"small\" variant=\"outlined\" @click=\"addSlot()\">+ {{ labels.add_slot }}</v-btn>\n\n            <div class=\"oe-schedule-actions\">\n                <v-btn color=\"primary\" @click=\"save()\">{{ labels.save }}</v-btn>\n                <v-btn v-if=\"sid !== ''\" color=\"error\" variant=\"outlined\" :disabled=\"current && current.count > 0\" :title=\"current && current.count > 0 ? labels.in_use : ''\" @click=\"remove()\">{{ labels.delete }}</v-btn>\n            </div>\n        </div>\n\n        <div class=\"oe-schedule-lines\" v-if=\"plant && lines.length\">\n            <div class=\"oe-schedule-sub\">{{ labels.lines }}</div>\n            <table class=\"oe-table\">\n                <tbody>\n                    <tr v-for=\"ln in lines\" :key=\"ln.line\">\n                        <td>{{ ln.name }}</td>\n                        <td>\n                            <v-select :model-value=\"ln.sid\" :items=\"choices\" item-title=\"label\" item-value=\"value\" density=\"compact\" variant=\"outlined\" hide-details @update:model-value=\"v => assign(ln.line, v)\"></v-select>\n                        </td>\n                    </tr>\n                </tbody>\n            </table>\n        </div>\n    </div>\n</template>\n\n<script>\nexport default {\n    data() {\n        return {\n            plant: '',\n            sid: '',\n            editing: false,\n            form: { name: '', teams: [], slots: [null, null, null, null] }\n        };\n    },\n    computed: {\n        data() {\n            return (this.msg && typeof this.msg.payload === 'object' && this.msg.payload !== null) ? this.msg.payload : { };\n        },\n        labels() {\n            return this.data.labels || { };\n        },\n        days() {\n            return Array.isArray(this.data.days) ? this.data.days : [];\n        },\n        plants() {\n            return Array.isArray(this.data.plants) ? this.data.plants : [];\n        },\n        current() {\n            return this.schedules.find(s => s.sid === this.sid);\n        },\n        block() {\n            return (this.data.data || { })[this.plant] || { teams: [], schedules: [], lines: [] };\n        },\n        teams() {\n            return this.block.teams || [];\n        },\n        schedules() {\n            return this.block.schedules || [];\n        },\n        lines() {\n            return this.block.lines || [];\n        },\n        choices() {\n            return [{ value: '', label: this.labels.none }].concat(this.schedules.map(s => ({ value: s.sid, label: s.name })));\n        }\n    },\n    watch: {\n        data: {\n            handler(value) {\n                if (!this.plants.find(p => p.value === this.plant)) {\n                    this.plant = value.plant || (this.plants[0] ? this.plants[0].value : '');\n                    this.editing = false;\n                }\n                // After a save, open the saved schedule\n                if (typeof value.selected === 'string') {\n                    this.pick(value.selected);\n                } else if (this.editing && this.sid !== '' && !this.current) {\n                    this.editing = false;\n                }\n            },\n            immediate: true\n        }\n    },\n    methods: {\n        pick(sid) {\n            this.sid = sid;\n            const s = this.schedules.find(x => x.sid === sid);\n            const slots = [0, 1, 2, 3].map(i => {\n                const slot = s && Array.isArray(s.slots) ? s.slots[i] : null;\n                return slot ? { name: slot.name || '', days: (slot.days || []).slice(), start: slot.start || '', end: slot.end || '' } : null;\n            });\n            this.form = {\n                name: s ? s.name : '',\n                teams: s ? (s.teams || []).slice() : [],\n                slots: slots\n            };\n            this.editing = true;\n        },\n        toggleDay(slot, n) {\n            const i = slot.days.indexOf(n);\n            if (i >= 0) {\n                slot.days.splice(i, 1);\n            } else {\n                slot.days.push(n);\n                slot.days.sort();\n            }\n        },\n        addSlot() {\n            const i = this.form.slots.findIndex(s => !s);\n            if (i >= 0) {\n                this.form.slots[i] = { name: '', days: [1], start: '05:00', end: '09:00' };\n            }\n        },\n        save() {\n            this.send({ payload: { action: 'save', plant: this.plant, sid: this.sid, name: this.form.name, teams: this.form.teams, slots: this.form.slots } });\n        },\n        remove() {\n            if (window.confirm(this.labels.confirm_delete)) {\n                this.send({ payload: { action: 'delete', plant: this.plant, sid: this.sid } });\n            }\n        },\n        assign(line, sid) {\n            this.send({ payload: { action: 'assign', plant: this.plant, line: line, sid: sid || '' } });\n        }\n    }\n}\n</script>\n\n<style>\n.oe-schedule > * {\n    margin-bottom: 0.8em;\n}\n.oe-schedule-help {\n    color: var(--oe-soft);\n}\n.oe-schedule-types,\n.oe-schedule-days,\n.oe-schedule-actions {\n    display: flex;\n    flex-wrap: wrap;\n    gap: 0.4em;\n}\n.oe-schedule-sub {\n    font-weight: 600;\n    margin: 0.8em 0 0.3em;\n    color: rgb(var(--v-theme-primary));\n}\n.oe-schedule-teams {\n    display: flex;\n    flex-wrap: wrap;\n    column-gap: 1em;\n}\n.oe-schedule-slot {\n    margin-bottom: 0.6em;\n}\n.oe-schedule-slot:has(> .oe-schedule-slot-head) {\n    border: 1px solid var(--oe-lit);\n    border-radius: 6px;\n    padding: 0.5em;\n}\n.oe-schedule-slot-head {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    margin-bottom: 0.4em;\n}\n.oe-schedule-times {\n    display: grid;\n    grid-template-columns: 1fr 1fr 2fr;\n    gap: 0.4em;\n    margin-top: 0.5em;\n}\n.oe-schedule-actions {\n    margin-top: 1em;\n}\n.oe-table {\n    width: 100%;\n    border-collapse: collapse;\n}\n.oe-table th,\n.oe-table td {\n    padding: 0.3em 0.5em;\n    border-bottom: 1px solid var(--oe-lit);\n}\n.oe-table thead th {\n    background: var(--oe-lit);\n    color: var(--oe-text);\n    font-weight: 600;\n}\n</style>",
+        "storeOutMessages": true,
+        "passthru": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 464,
+        "y": 5660,
+        "wires": [
+            [
+                "56a4dfe46acebd6f"
+            ]
+        ]
+    },
+    {
+        "id": "56a4dfe46acebd6f",
+        "type": "function",
+        "z": "64ce08af468b8197",
+        "g": "696679ea8bc9321a",
+        "name": "action",
+        "func": "// Save, delete or assign schedule types\n\nmsg = await node.linkcall('kernel - hmi', msg);\n\nconst notice = async (text) => {\n    msg.notice = text;\n    msg = await node.linkcall('ui - notice', msg);\n};\n\nif (![ 'admin', 'rt' ].includes(msg.hmi.level)) {\n    await notice(msg.dictionary.option_notice.level_fail);\n\n    return;\n}\n\nconst kernel = global.get('kernel');\nconst words = msg.dictionary.option_schedule || { };\nconst action = msg.payload?.action || '';\nconst plant = String(msg.payload?.plant || '');\nconst sid = String(msg.payload?.sid || '');\nconst schedules = kernel.schedule || { };\nconst lineschedules = kernel.lineschedule || { };\n\nif (typeof kernel.plant[plant] === 'undefined' || (msg.hmi.plant !== '' && msg.hmi.plant !== plant)) {\n    await notice(msg.dictionary.option_notice.update_fail);\n\n    return;\n}\n\nconst send = (type, entity, value, del) => {\n    let k = { 'type': type, 'entity': entity, 'value': value, 'loop': false };\n    if (del === true) {\n        k.delete = true;\n    }\n    node.send([ { 'topic': '', 'payload': '', 'kernel': k }, null ]);\n};\nconst linesOf = (s) => Object.keys(kernel.lines).filter(l => kernel.lines[l] === plant && lineschedules[l] === s);\nconst time = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;\n\nlet selected;\n\nif (action === 'save') {\n    const name = String(msg.payload.name || '').trim().slice(0, 40);\n    const teams = [ 'm', 'a', 'n', 'd', 's' ].filter(t => (msg.payload.teams || [ ]).includes(t) && typeof kernel.team[plant + '|' + t] === 'string');\n    let slots = [ ];\n    let valid = true;\n    for (let i = 0; i < 4; i++) {\n        const slot = Array.isArray(msg.payload.slots) ? msg.payload.slots[i] : null;\n        if (typeof slot !== 'object' || slot === null) {\n            slots.push(null);\n\n            continue;\n        }\n        const days = [ ...new Set((Array.isArray(slot.days) ? slot.days : [ ]).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6)) ].sort();\n        const start = String(slot.start || '');\n        const end = String(slot.end || '');\n        if (days.length === 0 || !time.test(start) || !time.test(end) || start === end) {\n            valid = false;\n\n            break;\n        }\n        slots.push({ 'name': String(slot.name || '').trim().slice(0, 30), 'days': days, 'start': start, 'end': end });\n    }\n    while (slots.length && slots[slots.length - 1] === null) {\n        slots.pop();\n    }\n\n    if (!valid) {\n        await notice(words.slot_fail || msg.dictionary.option_notice.update_fail);\n\n        return;\n    }\n    if (name === '' || (teams.length === 0 && slots.filter(s => s !== null).length === 0)) {\n        await notice(words.empty || msg.dictionary.option_notice.update_fail);\n\n        return;\n    }\n\n    const id = sid !== '' && typeof schedules[plant + '|' + sid] === 'object' ? sid : 't' + Date.now().toString(36);\n    send('schedule', plant + '|' + id, { 'name': name, 'teams': teams, 'slots': slots });\n\n    // Lines of this type: forget switched slots that no longer exist\n    const allowed = teams.concat(slots.map((s, i) => s ? String(i + 1) : '').filter(Boolean));\n    for (const line of linesOf(id)) {\n        const period = String(kernel.period[line] || '');\n        const kept = period.split('').filter(p => allowed.includes(p)).join('');\n        if (kept !== period) {\n            send('period', line, kept);\n        }\n    }\n    selected = id;\n\n} else if (action === 'delete') {\n    if (typeof schedules[plant + '|' + sid] !== 'object') {\n\n        return;\n    }\n    if (linesOf(sid).length > 0) {\n        await notice(words.in_use || msg.dictionary.option_notice.update_fail);\n\n        return;\n    }\n    send('schedule', plant + '|' + sid, '', true);\n\n} else if (action === 'assign') {\n    const line = String(msg.payload.line || '');\n    if (kernel.lines[line] !== plant || (sid !== '' && typeof schedules[plant + '|' + sid] !== 'object')) {\n        await notice(msg.dictionary.option_notice.update_fail);\n\n        return;\n    }\n    if (sid === '') {\n        send('lineschedule', line, '', true);\n    } else {\n        send('lineschedule', line, sid);\n        // only slots of the new type stay switched\n        const s = schedules[plant + '|' + sid];\n        const allowed = (s.teams || [ ]).concat((s.slots || [ ]).map((x, i) => x ? String(i + 1) : '').filter(Boolean));\n        const period = String(kernel.period[line] || '');\n        const kept = period.split('').filter(p => allowed.includes(p)).join('');\n        if (kept !== period || typeof kernel.period[line] !== 'string') {\n            send('period', line, kept);\n        }\n    }\n\n} else {\n\n    return;\n}\n\nawait notice(msg.dictionary.option_notice.update_success || 'Successfully updated');\n\n// Rebuild the form once the kernel loop has stored the changes\nawait new Promise(resolve => setTimeout(resolve, 300));\nmsg.list = 'schedule';\nmsg.payload = '';\nif (typeof selected === 'string') {\n    msg.selected = selected;\n}\n\nreturn [ null, msg ];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 644,
+        "y": 5660,
+        "wires": [
+            [
+                "34c3911b9b1806f3"
+            ],
+            [
+                "e2f2a7981c5c994f"
+            ]
+        ]
+    },
+    {
+        "id": "34c3911b9b1806f3",
+        "type": "link out",
+        "z": "64ce08af468b8197",
+        "g": "696679ea8bc9321a",
+        "name": "tree - schedule",
+        "mode": "link",
+        "links": [
+            "e60e4ab7617738c3"
+        ],
+        "x": 789,
+        "y": 5640,
+        "wires": []
     },
     {
         "id": "6304fe8d08f0cf47",
@@ -44531,7 +44622,7 @@
         "z": "44465f18e06bb58d",
         "g": "9b721894958e4019",
         "name": "list",
-        "func": "// List orphan kernel entries (other than lines and equipments, see kernel - noline)\n\nconst kernel = global.get('kernel') || { };\nconst has = (type, entity) => Object.prototype.hasOwnProperty.call(kernel[type] || { }, entity);\nconst text = (key, def) => (msg.dictionary.system || { })[key] || def;\n\nlet rows = [];\nconst add = (type, entity, reason) => rows.push({ 'type': type, 'entity': entity, 'reason': reason });\n\n// Components of an unknown equipment (and so their values)\nlet deadLinks = { };\nfor (const link in (kernel.link || { })) {\n    if (!has('equipment', link.split('|')[0])) {\n        add('link', link, text('orphan_link', 'Component of an unknown equipment'));\n        deadLinks[link] = true;\n    }\n}\nfor (const type of ['state', 'reverse', 'alert']) {\n    for (const entity in (kernel[type] || { })) {\n        if (!has('link', entity) || deadLinks[entity] === true) {\n            add(type, entity, text('orphan_component', 'Value of an unknown component'));\n        }\n    }\n}\n\n// Settings of an unknown line\nfor (const type of ['period', 'disabled', 'location']) {\n    for (const entity in (kernel[type] || { })) {\n        if (!has('line', entity)) {\n            add(type, entity, text('orphan_line', 'Setting of an unknown line'));\n        }\n    }\n}\n\n// Settings of an unknown plant\nfor (const type of ['map', 'tz', 'day', 'holiday']) {\n    for (const entity in (kernel[type] || { })) {\n        if (!has('plant', entity)) {\n            add(type, entity, text('orphan_plant', 'Setting of an unknown plant'));\n        }\n    }\n}\nfor (const entity in (kernel.team || { })) {\n    if (!has('plant', entity.split('|')[0])) {\n        add('team', entity, text('orphan_plant', 'Setting of an unknown plant'));\n    }\n}\n\n// Watchdogs of an unknown device\nfor (const entity in (kernel.watchdog || { })) {\n    if (!has('device', entity)) {\n        add('watchdog', entity, text('orphan_device', 'Watchdog of an unknown device'));\n    }\n}\n\n// Counters of an unknown family, or incomplete counters\nlet deadCounters = { };\nfor (const counter in (kernel.counters || { })) {\n    if (!has('family', kernel.counters[counter]) || !has('counter', counter)) {\n        add('counters', counter, text('orphan_counter', 'Counter of an unknown family'));\n        deadCounters[counter] = true;\n    }\n}\nfor (const counter in (kernel.counter || { })) {\n    if (!has('counters', counter) || deadCounters[counter] === true) {\n        add('counter', counter, text('orphan_counter', 'Counter of an unknown family'));\n        deadCounters[counter] = true;\n    }\n}\n\n// Meters of an unknown equipment or counter\nfor (const entity in (kernel.meter || { })) {\n    const msplit = entity.split('|');\n    if (!has('equipment', msplit[0]) || !has('counter', msplit[1]) || deadCounters[msplit[1]] === true) {\n        add('meter', entity, text('orphan_meter', 'Meter of an unknown equipment or counter'));\n    }\n}\n\n// Family of an unknown equipment, or unknown family\nfor (const entity in (kernel.families || { })) {\n    if (!has('equipment', entity) || !has('family', kernel.families[entity])) {\n        add('families', entity, text('orphan_families', 'Family of an unknown equipment, or unknown family'));\n    }\n}\n\nrows.sort((a, b) => (a.type + '|' + a.entity).localeCompare(b.type + '|' + b.entity));\nmsg.orphans = rows;\n\nreturn msg;",
+        "func": "// List orphan kernel entries (other than lines and equipments, see kernel - noline)\n\nconst kernel = global.get('kernel') || { };\nconst has = (type, entity) => Object.prototype.hasOwnProperty.call(kernel[type] || { }, entity);\nconst text = (key, def) => (msg.dictionary.system || { })[key] || def;\n\nlet rows = [];\nconst add = (type, entity, reason) => rows.push({ 'type': type, 'entity': entity, 'reason': reason });\n\n// Components of an unknown equipment (and so their values)\nlet deadLinks = { };\nfor (const link in (kernel.link || { })) {\n    if (!has('equipment', link.split('|')[0])) {\n        add('link', link, text('orphan_link', 'Component of an unknown equipment'));\n        deadLinks[link] = true;\n    }\n}\nfor (const type of ['state', 'reverse', 'alert']) {\n    for (const entity in (kernel[type] || { })) {\n        if (!has('link', entity) || deadLinks[entity] === true) {\n            add(type, entity, text('orphan_component', 'Value of an unknown component'));\n        }\n    }\n}\n\n// Settings of an unknown line\nfor (const type of ['period', 'disabled', 'location', 'lineschedule']) {\n    for (const entity in (kernel[type] || { })) {\n        if (!has('line', entity)) {\n            add(type, entity, text('orphan_line', 'Setting of an unknown line'));\n        }\n    }\n}\n\n// Settings of an unknown plant\nfor (const type of ['map', 'tz', 'day', 'holiday']) {\n    for (const entity in (kernel[type] || { })) {\n        if (!has('plant', entity)) {\n            add(type, entity, text('orphan_plant', 'Setting of an unknown plant'));\n        }\n    }\n}\nfor (const entity in (kernel.team || { })) {\n    if (!has('plant', entity.split('|')[0])) {\n        add('team', entity, text('orphan_plant', 'Setting of an unknown plant'));\n    }\n}\n\nfor (const entity in (kernel.schedule || { })) {\n    if (!has('plant', entity.split('|')[0])) {\n        add('schedule', entity, text('orphan_plant', 'Setting of an unknown plant'));\n    }\n}\n\n// Watchdogs of an unknown device\nfor (const entity in (kernel.watchdog || { })) {\n    if (!has('device', entity)) {\n        add('watchdog', entity, text('orphan_device', 'Watchdog of an unknown device'));\n    }\n}\n\n// Counters of an unknown family, or incomplete counters\nlet deadCounters = { };\nfor (const counter in (kernel.counters || { })) {\n    if (!has('family', kernel.counters[counter]) || !has('counter', counter)) {\n        add('counters', counter, text('orphan_counter', 'Counter of an unknown family'));\n        deadCounters[counter] = true;\n    }\n}\nfor (const counter in (kernel.counter || { })) {\n    if (!has('counters', counter) || deadCounters[counter] === true) {\n        add('counter', counter, text('orphan_counter', 'Counter of an unknown family'));\n        deadCounters[counter] = true;\n    }\n}\n\n// Meters of an unknown equipment or counter\nfor (const entity in (kernel.meter || { })) {\n    const msplit = entity.split('|');\n    if (!has('equipment', msplit[0]) || !has('counter', msplit[1]) || deadCounters[msplit[1]] === true) {\n        add('meter', entity, text('orphan_meter', 'Meter of an unknown equipment or counter'));\n    }\n}\n\n// Family of an unknown equipment, or unknown family\nfor (const entity in (kernel.families || { })) {\n    if (!has('equipment', entity) || !has('family', kernel.families[entity])) {\n        add('families', entity, text('orphan_families', 'Family of an unknown equipment, or unknown family'));\n    }\n}\n\nrows.sort((a, b) => (a.type + '|' + a.entity).localeCompare(b.type + '|' + b.entity));\nmsg.orphans = rows;\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,

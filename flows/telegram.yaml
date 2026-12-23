@@ -621,7 +621,10 @@
         "callback_data": "heat|1"
       }];
     }
-    if (global.get('kernel.team.' + msg.plant + '|m') !== undefined) {
+    // Automatic / manual is reserved to technical managers and administrators
+    const plant = global.get('kernel.lines["' + msg.line + '"]') || msg.plant;
+    const schedule = global.get('kernel.schedule["' + plant + '|' + global.get('kernel.lineschedule["' + msg.line + '"]') + '"]');
+    if (typeof schedule === 'object' && schedule !== null && [ 'rt', 'admin' ].includes(msg.user?.level)) {
       if (global.get('kernel.disabled.' + msg.line) === true) {
         opts[i++] = [{
           "text": "Activer la programmation",
@@ -920,31 +923,44 @@
   wires:
     - - b72ab0a669e01a4f
 - id: b72ab0a669e01a4f
-  type: change
+  type: function
   z: c886080f59e5c106
   g: 9530b4911db3e343
   name: kernel
-  rules:
-    - t: set
-      p: kernel
-      pt: msg
-      to: "{\t    'type':'disabled',\t    'entity':msg.line,\t    'value':msg.entity='1'?false:true,\t    'loop':false\t}"
-      tot: jsonata
-    - t: set
-      p: payload
-      pt: msg
-      to: "{\t    'type':'message',\t    'content':\"OK, c'est fait.\"\t}"
-      tot: jsonata
-  action: ''
-  property: ''
-  from: ''
-  to: ''
-  reg: false
+  func: |-
+    // Automatic / manual is reserved to technical managers and administrators
+    if (![ 'rt', 'admin' ].includes(msg.user?.level)) {
+        msg.payload = {
+            'type': 'message',
+            'content': "Désolé, seuls un responsable technique ou un administrateur peuvent changer la programmation."
+        };
+
+        return [ null, msg ];
+    }
+
+    msg.kernel = {
+        'type': 'disabled',
+        'entity': msg.line,
+        'value': msg.entity === '1' ? false : true,
+        'loop': false
+    };
+    msg.payload = {
+        'type': 'message',
+        'content': "OK, c'est fait."
+    };
+
+    return [ msg, msg ];
+  outputs: 2
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
   x: 1630
   'y': 1640
   wires:
     - - ded3b3a1e563034d
-      - e2aa80428d893745
+    - - e2aa80428d893745
 - id: b62a3b02d3d8dabc
   type: link in
   z: c886080f59e5c106

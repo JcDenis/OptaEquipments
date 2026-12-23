@@ -49,7 +49,7 @@ A session stays open for the duration set by the administrator in the [System](s
 | Production | Monitoring pages |
 | Production manager | Monitoring pages |
 | Technician | Monitoring pages, lists, counter reset |
-| Technician manager | Same as Technician, plus most of the Tree page |
+| Technician manager | Same as Technician, plus most of the Tree page (including schedule types) and the Auto / Manual mode of programs |
 | Administrator | Everything, including plants, devices, users and system |
 
 A user can be attached to one plant: this user then only sees that plant. A user without plant (usually administrators) selects the plant at the top of each page.

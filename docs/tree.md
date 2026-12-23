@@ -64,13 +64,28 @@ To add components, select the plant, the line and the equipment, then:
 
 *Delete* removes one component of an equipment. *Edit* changes the type or the contact type of an existing component.
 
-## Teams, day change and holidays
+## Teams, schedule types, day change and holidays
 
 These settings are per plant and are used by the [Programs](programs.md):
 
 - **Teams**: start and end time of each team (Morning, Afternoon, Night, Day, Saturday). A team may end after midnight.
+- **Schedule types**: see below.
 - **Day change**: the hour at which a production day starts, used by the daily charts.
-- **Holidays**: days of the year, as month and day, on which no team is on duty.
+- **Holidays**: days of the year, as month and day, on which no slot is running.
+
+### Schedule types
+
+The **Schedules** tab (technical managers and administrators) sets the schedule types of a plant and the type of each line.
+
+![Schedules tab](images/tree-schedules.png)
+
+1. Select the plant. Its schedule types are listed with the number of lines using them.
+2. Click a type to change it, or **New schedule** to create one.
+3. Give it a **name** (for example *3x8* or *Weekly*), tick the **plant teams** it uses, and add up to 4 **free slots**: days of the week, start and end time, and an optional label. A slot may end after midnight.
+4. Click **Save**.
+5. Under **Lines**, choose the schedule type of each line of the plant.
+
+A schedule type used by lines cannot be deleted: give these lines another type first. When a type loses a slot, or a line changes type, the slots that no longer exist are switched off on the lines.
 
 ## Plant maps and Line locations
 

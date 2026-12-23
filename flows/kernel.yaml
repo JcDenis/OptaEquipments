@@ -662,6 +662,7 @@
   g: 216f821485a9eb19
   name: kernel - loop
   links:
+    - 34c3911b9b1806f3
     - 28e25528291dd3e4
     - 301bb73805b7e405
     - 54fd1f2eca676e0d
@@ -3052,6 +3053,8 @@
             'reverse': {},
             'disabled': { },
             'period': { },
+            'schedule': { },
+            'lineschedule': { },
             'team': { },
             'day': { },
             'tz': { },
@@ -3066,6 +3069,26 @@
         };
         // on (re)boot, check kernel structure and load kernel backup
         global.set('kernel', { ...structure, ...RED.util.cloneMessage(global.get('kernel_bk', 'file') || { }) }, 'default');
+        // Schedule types (once): a type "Équipes" with the 5 teams for each plant, given to all lines,
+        // so lines keep their current programs (kernel.period letters)
+        let kernel = global.get('kernel'); // autoupdate
+        if (kernel.app.schedule_init !== true) {
+            for (const plant in kernel.plant) {
+                if (!Object.keys(kernel.schedule).some(k => k.split('|')[0] === plant)) {
+                    kernel.schedule[plant + '|e'] = {
+                        'name': 'Équipes',
+                        'teams': ['m', 'a', 'n', 'd', 's'],
+                        'slots': [ ]
+                    };
+                }
+            }
+            for (const line in kernel.lines) {
+                if (typeof kernel.lineschedule[line] !== 'string' && typeof kernel.schedule[kernel.lines[line] + '|e'] === 'object') {
+                    kernel.lineschedule[line] = 'e';
+                }
+            }
+            kernel.app.schedule_init = true;
+        }
         // and users sessions backup
         global.set('user', RED.util.cloneMessage(global.get('user_bk', 'file') || { }), 'default');
     } else {
@@ -3408,16 +3431,13 @@
   z: f6f2187d.f17ca8
   g: 11d028449aaa105b
   name: delete - plant
-  func: >-
+  func: |-
     msg.payload = msg.dictionary.option_notice.update_fail;
-
     msg.success = false;
-
 
     if (msg.hmi.level !== 'admin') {
         msg.payload = msg.dictionary.option_notice.level_fail;
-    } else if (typeof msg.kernel.entity === 'string' && msg.kernel.type ===
-    'plant') {
+    } else if (typeof msg.kernel.entity === 'string' && msg.kernel.type === 'plant') {
         const plant = msg.kernel.entity;
 
         // reserved plant and lines
@@ -3478,9 +3498,15 @@
                     send('team', team, '', true);
                 }
             }
+            const schedules = global.get('kernel.schedule') || { };
+            for (const schedule in schedules) {
+                if (schedule.split('|')[0] === plant) {
+                    send('schedule', schedule, '', true);
+                }
+            }
 
             // reserved line of the plant
-            for (const type of ['lines', 'line', 'location', 'period', 'disabled']) {
+            for (const type of ['lines', 'line', 'location', 'period', 'disabled', 'lineschedule']) {
                 if (typeof (global.get('kernel.' + type) || { })[noline] !== 'undefined') {
                     send(type, noline, '', true);
                 }
@@ -3493,9 +3519,7 @@
         }
     }
 
-
     delete msg.kernel;
-
 
     return msg;
   outputs: 1
@@ -3550,16 +3574,13 @@
   z: f6f2187d.f17ca8
   g: 11d028449aaa105b
   name: delete - line
-  func: >-
+  func: |-
     msg.payload = msg.dictionary.option_notice.update_fail;
-
     msg.success = false;
-
 
     if (msg.hmi.level !== 'admin' && msg.hmi.level !== 'rt') {
         msg.payload = msg.dictionary.option_notice.level_fail;
-    } else if (typeof msg.kernel.entity === 'string' && msg.kernel.type ===
-    'line') {
+    } else if (typeof msg.kernel.entity === 'string' && msg.kernel.type === 'line') {
         const line = msg.kernel.entity;
 
         // reserved lines
@@ -3600,7 +3621,7 @@
             }
 
             // line and its settings
-            for (const type of ['lines', 'line', 'location', 'period', 'disabled']) {
+            for (const type of ['lines', 'line', 'location', 'period', 'disabled', 'lineschedule']) {
                 if (typeof (global.get('kernel.' + type) || { })[line] !== 'undefined') {
                     send(type, line, '', true);
                 }
@@ -3613,9 +3634,7 @@
         }
     }
 
-
     delete msg.kernel;
-
 
     return msg;
   outputs: 1
@@ -4029,18 +4048,20 @@
   z: f6f2187d.f17ca8
   g: 216f821485a9eb19
   name: data
-  func: >-
+  func: |-
     // Prepare telegram message
 
-
-    if (typeof msg.telegram === 'object' && (msg.telegram.change || false) ===
-    true) {
+    if (typeof msg.telegram === 'object' && (msg.telegram.change || false) === true) {
         const kernel = global.get('kernel');
 
         if (msg.telegram.type === 'period') {
             let line = kernel.equipments[msg.telegram.entity] || '-';
             let plant = kernel.lines[line] || '-';
             let name = kernel.plant[plant] || '???';
+            let schedule = (kernel.schedule || { })[plant + '|' + ((kernel.lineschedule || { })[line] || '')];
+            if (typeof schedule?.name === 'string' && schedule.name !== '') {
+                name += ' (' + schedule.name + ')';
+            }
 
             return {
                 'topic': '',
@@ -4061,7 +4082,6 @@
             }
         }
     }
-
 
     return;
   outputs: 1
@@ -6117,46 +6137,43 @@
   z: f6f2187d.f17ca8
   g: bcd29c14e67166df
   name: data
-  func: >-
+  func: |-
     // Compute period current day
-
 
     const one_day = 86400000; // 24h in ms
 
-
     msg.row.curday = Number(msg.row.curday);
-
     msg.row.curtime = Number(msg.row.curtime);
-
     msg.row.curts = Number(msg.row.curts);
 
-
-    /* team start before midnight and end after midnight and current time is
-    before team start time*/
-
-    if (msg.row.stoptime < msg.row.starttime && msg.row.curtime <
-    msg.row.starttime) {
+    /* team start before midnight and end after midnight and current time is before team start time*/
+    if (msg.row.stoptime < msg.row.starttime && msg.row.curtime < msg.row.starttime) {
         msg.row.curday = msg.row.curday - 1;
         msg.row.curts = msg.row.curts - one_day;
     }
 
-
     /* then regain week day */
-
     if (msg.row.curday === 7) {
         msg.row.curday = 0;
     } else if (msg.row.curday === -1) {
         msg.row.curday = 6;
     }
 
-
     msg.row.value = false;
 
-
+    /* Free slot of a schedule type: days of week of its start */
+    if (Array.isArray(msg.row.days)) {
+        if (msg.row.days.includes(msg.row.curday)) {
+            if (msg.row.starttime < msg.row.stoptime) {
+                msg.row.value = ((msg.row.curtime > msg.row.starttime) && (msg.row.curtime < msg.row.stoptime)) ? true : false;
+            } else {
+                /* past midnight */
+                msg.row.value = ((msg.row.curtime > msg.row.stoptime) && (msg.row.curtime < msg.row.starttime)) ? false : true;
+            }
+        }
+    }
     /* If week day and week team or saturday day and saturday team */
-
-    if ((msg.row.curday > 0 && msg.row.curday < 6 && msg.row.team.match((new
-    RegExp('^(m|a|n|d)$'))) !== null) 
+    else if ((msg.row.curday > 0 && msg.row.curday < 6 && msg.row.team.match((new RegExp('^(m|a|n|d)$'))) !== null) 
         || (msg.row.curday === 6 && msg.row.team === 's')
     ) {
         if (msg.row.starttime < msg.row.stoptime) {
@@ -6169,23 +6186,15 @@
         }
     }
 
-
     /* Check if its an holiday */
-
     const curdate = new Date(msg.row.curts); 
-
-    msg.row.curdate = ("0" + (curdate.getMonth() +1)).slice(-2) + "-" + ("0" +
-    curdate.getDate()).slice(-2);
-
-    const holidays = (global.get('kernel.holiday["' + msg.row.plant + '"]') ||
-    '').split('|');
-
+    msg.row.curdate = ("0" + (curdate.getMonth() +1)).slice(-2) + "-" + ("0" + curdate.getDate()).slice(-2);
+    const holidays = (global.get('kernel.holiday["' + msg.row.plant + '"]') || '').split('|');
     for (const k in holidays) {
         if (holidays[k] === msg.row.curdate) {
             msg.row.value = false;
         }
     }
-
 
     return msg;
   outputs: 1
@@ -6368,6 +6377,34 @@
         }
     }
 
+    // Schedule types: free slots (days of week, start, end) of each type
+    let final_slots = { };
+    const schedules = kernel.schedule || { };
+    for (const key in schedules) {
+        const slots = Array.isArray(schedules[key]?.slots) ? schedules[key].slots : [];
+        final_slots[key] = { };
+        for (let i = 0; i < slots.length && i < 4; i++) {
+            const slot = slots[i] || { };
+            if (!Array.isArray(slot.days) || typeof slot.start !== 'string' || typeof slot.end !== 'string') {
+
+                continue;
+            }
+            msg.team = key.split('|')[0] + '|' + (i + 1);
+            msg.payload = slot.start + '|' + slot.end;
+            msg.row = {
+                'ts': Date.now(),
+                'days': slot.days.map(Number)
+            };
+
+            // Get slot data (same computation as teams: time zone, midnight, holidays)
+            msg = await node.linkcall('kernel - team', msg);
+
+            if (typeof msg.row === 'object') {
+                final_slots[key][String(i + 1)] = msg.row.value;
+            }
+        }
+    }
+
     // Clean up
     msg.payload = '';
     delete msg.team;
@@ -6375,23 +6412,38 @@
     delete msg.settings;
     delete msg.outTz;
 
+    const lineschedules = kernel.lineschedule || { };
+
     for (const line in kernel.period) {
         final_periods[line] = false;
 
         // line program is enabled
         if ((kernel.disabled[line] || false) !== true) {
-            // no periods set for this line
-            if (kernel.period[line] === '') {
-                // set to off
+            const plant = kernel.lines[line] || '-';
+            const key = plant + '|' + (lineschedules[line] || '');
+            const schedule = schedules[key];
+
+            // line without schedule type (or type of another plant) is not piloted
+            if (typeof schedule !== 'object' || schedule === null) {
+
+                continue;
+            }
+
+            // slots of the line type: plant teams and free slots
+            const allowed = (Array.isArray(schedule.teams) ? schedule.teams : [])
+                .concat((Array.isArray(schedule.slots) ? schedule.slots : []).slice(0, 4).map((s, i) => (s && Array.isArray(s.days)) ? String(i + 1) : '').filter(Boolean));
+            const enabled = String(kernel.period[line] || '').split('').filter(p => allowed.includes(p));
+
+            if (enabled.length === 0) {
+                // no slots set for this line: set to off
                 final_pilots[line] = false;
             } else {
                 let exists = false;
-                const plant = kernel.lines[line] || '-';
-                const teams = kernel.period[line].split("");
-                for (const i in teams) {
-                    if (typeof final_teams[plant][teams[i]] === 'boolean') {
+                for (const p of enabled) {
+                    const value = /^[1-4]$/.test(p) ? (final_slots[key] || { })[p] : (final_teams[plant] || { })[p];
+                    if (typeof value === 'boolean') {
                         exists = true;
-                        if (final_teams[plant][teams[i]] === true) {
+                        if (value === true) {
                             final_periods[line] = true;
                         }
                     }
@@ -6537,6 +6589,28 @@
                     'rt':'Technician manager',
                     'admin':'Administrator'
                 },
+                'option_schedule':{
+                    'type': 'Schedule',
+                    'types': 'Schedule types',
+                    'none': 'No schedule',
+                    'new': 'New schedule',
+                    'name': 'Name',
+                    'teams': 'Plant teams',
+                    'slots': 'Free slots',
+                    'slot': 'Slot',
+                    'slot_name': 'Label (optional)',
+                    'start': 'Start',
+                    'end': 'End',
+                    'add_slot': 'Add a slot',
+                    'lines': 'Lines',
+                    'used': 'Used by %n line(s)',
+                    'in_use': 'This schedule is used by lines',
+                    'empty': 'A schedule needs a name and at least one slot',
+                    'slot_fail': 'Each free slot needs days, a start and an end',
+                    'confirm_delete': 'Delete this schedule?',
+                    'days': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
+                    'help': 'A schedule lists the slots a line can run on: plant teams and free slots. On each line, the slots are switched on or off in Programs.'
+                },
                 'option_team':{
                     'm':'Morning',
                     'a':'Afternoon',
@@ -6675,6 +6749,7 @@
                     'components': 'Components',
                     'alerts': 'Alerts',
                     'teams': 'Teams',
+                    'schedules': 'Schedules',
                     'day': 'Day change',
                     'holidays': 'Holidays',
                     'maps': 'Plant map',
@@ -6716,6 +6791,28 @@
                     'tech': 'Technicien',
                     'rt': 'Responsable technique',
                     'admin': 'Administrateur'
+                },
+                'option_schedule': {
+                    'type': 'Horaire',
+                    'types': "Types d'horaires",
+                    'none': 'Sans horaire',
+                    'new': 'Nouvel horaire',
+                    'name': 'Nom',
+                    'teams': "Équipes de l'usine",
+                    'slots': 'Créneaux libres',
+                    'slot': 'Créneau',
+                    'slot_name': 'Libellé (facultatif)',
+                    'start': 'Début',
+                    'end': 'Fin',
+                    'add_slot': 'Ajouter un créneau',
+                    'lines': 'Lignes',
+                    'used': 'Utilisé par %n ligne(s)',
+                    'in_use': 'Cet horaire est utilisé par des lignes',
+                    'empty': "Un horaire a besoin d'un nom et d'au moins un créneau",
+                    'slot_fail': "Chaque créneau libre a besoin de jours, d'un début et d'une fin",
+                    'confirm_delete': 'Supprimer cet horaire ?',
+                    'days': 'Dim,Lun,Mar,Mer,Jeu,Ven,Sam',
+                    'help': "Un horaire liste les créneaux sur lesquels une ligne peut tourner : équipes de l'usine et créneaux libres. Sur chaque ligne, les créneaux s'activent ou se désactivent dans Programmes."
                 },
                 'option_team': {
                     'm': 'Matin',
@@ -6835,6 +6932,7 @@
                     'components': 'Composants',
                     'alerts': 'Alertes',
                     'teams': 'Equipes',
+                    'schedules': 'Horaires',
                     'day': 'Changement de jour',
                     'holidays': 'Jours fériés',
                     'maps': "Plans d'usines",

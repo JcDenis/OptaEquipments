@@ -2805,6 +2805,7 @@
   name: tree - select
   mode: link
   links:
+    - 9e0ef0f4f82e6cbe
     - 1bd9c70a5be52bdc
     - 2e622bfdffcf772f
     - 636d0d23ef67c933
@@ -15105,6 +15106,7 @@
         'component': msg.dictionary.option_name.components,
         //'alert': msg.dictionary.option_name.alerts,
         'team': msg.dictionary.option_name.teams,
+        'schedule': msg.dictionary.option_name.schedules || 'Schedules',
         'day': msg.dictionary.option_name.day,
         'holiday': msg.dictionary.option_name.holidays,
         'map': msg.dictionary.option_name.maps,
@@ -15145,6 +15147,11 @@
 
     for (const k in msg.menu) {
         if (msg.hmi.level !== 'admin' && limit.includes(k)) {
+
+            continue;
+        }
+        // Schedule types: technical managers and administrators
+        if (k === 'schedule' && ![ 'admin', 'rt' ].includes(msg.hmi.level)) {
 
             continue;
         }
@@ -19433,3 +19440,553 @@
   'y': 4380
   wires:
     - - 9ef489e89b67f274
+- id: 696679ea8bc9321a
+  type: group
+  z: 64ce08af468b8197
+  name: tree - schedule
+  style:
+    fill: '#6f2fa0'
+    fill-opacity: '0.05'
+    label: true
+  nodes:
+    - 9e0ef0f4f82e6cbe
+    - e2f2a7981c5c994f
+    - e97b2528c2eecbe7
+    - 56a4dfe46acebd6f
+    - 34c3911b9b1806f3
+  x: 94
+  'y': 5600
+  w: 752
+  h: 122
+- id: 9e0ef0f4f82e6cbe
+  type: link in
+  z: 64ce08af468b8197
+  g: 696679ea8bc9321a
+  name: tree - schedule
+  links:
+    - d5a2492cd9b261b1
+  x: 149
+  'y': 5660
+  wires:
+    - - e2f2a7981c5c994f
+- id: e2f2a7981c5c994f
+  type: function
+  z: 64ce08af468b8197
+  g: 696679ea8bc9321a
+  name: data
+  func: |-
+    // Build schedule types form (plant teams, schedule types, lines)
+
+    if (msg.list !== 'schedule') {
+
+        return;
+    }
+
+    msg = await node.linkcall('kernel - hmi', msg);
+
+    if (![ 'admin', 'rt' ].includes(msg.hmi.level)) {
+
+        return;
+    }
+
+    const kernel = global.get('kernel');
+    const words = msg.dictionary.option_schedule || { };
+    const schedules = kernel.schedule || { };
+    const lineschedules = kernel.lineschedule || { };
+
+    let plants = [ ];
+    let data = { };
+
+    for (const plant in kernel.plant) {
+        // user limited to one plant
+        if (msg.hmi.plant !== '' && msg.hmi.plant !== plant) {
+
+            continue;
+        }
+        plants.push({ 'value': plant, 'label': kernel.plant[plant] || plant });
+
+        let block = { 'teams': [ ], 'schedules': [ ], 'lines': [ ] };
+
+        for (const team of [ 'm', 'a', 'n', 'd', 's' ]) {
+            const hours = kernel.team[plant + '|' + team];
+            if (typeof hours === 'string') {
+                block.teams.push({ 'id': team, 'label': msg.dictionary.option_team[team] || team, 'hours': hours.split('|').join(' - ') });
+            }
+        }
+
+        for (const line in kernel.lines) {
+            if (kernel.lines[line] === plant) {
+                const sid = typeof schedules[plant + '|' + lineschedules[line]] === 'object' ? lineschedules[line] : '';
+                block.lines.push({ 'line': line, 'name': kernel.line[line] || line, 'sid': sid });
+            }
+        }
+        block.lines.sort((a, b) => a.name.localeCompare(b.name));
+
+        for (const key in schedules) {
+            const ksplit = key.split('|');
+            if (ksplit[0] === plant) {
+                block.schedules.push({
+                    'sid': ksplit[1],
+                    'name': schedules[key].name || ksplit[1],
+                    'teams': schedules[key].teams || [ ],
+                    'slots': schedules[key].slots || [ ],
+                    'count': block.lines.filter(l => l.sid === ksplit[1]).length
+                });
+            }
+        }
+        block.schedules.sort((a, b) => a.name.localeCompare(b.name));
+
+        data[plant] = block;
+    }
+    // plants with teams first (reserved plant last)
+    plants.sort((a, b) => (data[b.value].teams.length > 0) - (data[a.value].teams.length > 0) || a.label.localeCompare(b.label));
+    const formPlant = global.get('form["' + msg.hmi.id + '"]["plant"]') || '';
+
+    const selected = msg.selected;
+    delete msg.selected;
+
+    msg.payload = {
+        'labels': { ...words,
+            'plant': msg.dictionary.option_name.plant || 'Plant',
+            'save': msg.dictionary.option_action.save || 'Save',
+            'delete': msg.dictionary.option_action.delete || 'Delete'
+        },
+        'days': (words.days || 'Sun,Mon,Tue,Wed,Thu,Fri,Sat').split(','),
+        'plants': plants,
+        'plant': msg.hmi.plant !== '' ? msg.hmi.plant : (typeof data[formPlant] === 'object' ? formPlant : (plants[0]?.value || '')),
+        'data': data
+    };
+    if (typeof selected === 'string') {
+        msg.payload.selected = selected;
+    }
+    msg.class = '';
+    msg.enabled = true;
+
+    return msg;
+  outputs: 1
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 284
+  'y': 5660
+  wires:
+    - - e97b2528c2eecbe7
+- id: e97b2528c2eecbe7
+  type: ui-template
+  z: 64ce08af468b8197
+  g: 696679ea8bc9321a
+  group: f7aa958f687966f6
+  page: ''
+  ui: ''
+  name: tree - schedule - form
+  order: 1
+  width: 0
+  height: 0
+  head: ''
+  format: |-
+    <template>
+        <div class="oe-schedule" v-if="plants.length">
+            <p class="oe-schedule-help">{{ labels.help }}</p>
+
+            <v-select v-model="plant" :items="plants" item-title="label" item-value="value" :label="labels.plant" density="compact" variant="outlined" hide-details @update:model-value="pick('')"></v-select>
+
+            <div class="oe-schedule-types" v-if="plant">
+                <v-btn v-for="s in schedules" :key="s.sid" size="small" :variant="sid === s.sid && editing ? 'flat' : 'outlined'" color="primary" @click="pick(s.sid)">{{ s.name }} ({{ s.count }})</v-btn>
+                <v-btn size="small" :variant="sid === '' && editing ? 'flat' : 'outlined'" color="primary" @click="pick('')">+ {{ labels.new }}</v-btn>
+            </div>
+
+            <div class="oe-schedule-form" v-if="plant && editing">
+                <v-text-field v-model="form.name" :label="labels.name" density="compact" variant="outlined" hide-details maxlength="40"></v-text-field>
+
+                <div class="oe-schedule-sub">{{ labels.teams }}</div>
+                <div class="oe-schedule-teams">
+                    <v-checkbox v-for="t in teams" :key="t.id" v-model="form.teams" :value="t.id" :label="t.label + ' (' + t.hours + ')'" density="compact" hide-details></v-checkbox>
+                </div>
+
+                <div class="oe-schedule-sub">{{ labels.slots }}</div>
+                <div class="oe-schedule-slot" v-for="(slot, i) in form.slots" :key="i">
+                    <template v-if="slot">
+                        <div class="oe-schedule-slot-head">
+                            <strong>{{ labels.slot }} {{ i + 1 }}</strong>
+                            <v-btn size="x-small" variant="text" color="error" @click="form.slots[i] = null">✕</v-btn>
+                        </div>
+                        <div class="oe-schedule-days">
+                            <v-btn v-for="(d, n) in days" :key="n" size="small" :variant="slot.days.includes(n) ? 'flat' : 'outlined'" color="primary" @click="toggleDay(slot, n)">{{ d }}</v-btn>
+                        </div>
+                        <div class="oe-schedule-times">
+                            <v-text-field v-model="slot.start" type="time" :label="labels.start" density="compact" variant="outlined" hide-details></v-text-field>
+                            <v-text-field v-model="slot.end" type="time" :label="labels.end" density="compact" variant="outlined" hide-details></v-text-field>
+                            <v-text-field v-model="slot.name" :label="labels.slot_name" density="compact" variant="outlined" hide-details maxlength="30"></v-text-field>
+                        </div>
+                    </template>
+                </div>
+                <v-btn v-if="form.slots.some(s => !s)" size="small" variant="outlined" @click="addSlot()">+ {{ labels.add_slot }}</v-btn>
+
+                <div class="oe-schedule-actions">
+                    <v-btn color="primary" @click="save()">{{ labels.save }}</v-btn>
+                    <v-btn v-if="sid !== ''" color="error" variant="outlined" :disabled="current && current.count > 0" :title="current && current.count > 0 ? labels.in_use : ''" @click="remove()">{{ labels.delete }}</v-btn>
+                </div>
+            </div>
+
+            <div class="oe-schedule-lines" v-if="plant && lines.length">
+                <div class="oe-schedule-sub">{{ labels.lines }}</div>
+                <table class="oe-table">
+                    <tbody>
+                        <tr v-for="ln in lines" :key="ln.line">
+                            <td>{{ ln.name }}</td>
+                            <td>
+                                <v-select :model-value="ln.sid" :items="choices" item-title="label" item-value="value" density="compact" variant="outlined" hide-details @update:model-value="v => assign(ln.line, v)"></v-select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <script>
+    export default {
+        data() {
+            return {
+                plant: '',
+                sid: '',
+                editing: false,
+                form: { name: '', teams: [], slots: [null, null, null, null] }
+            };
+        },
+        computed: {
+            data() {
+                return (this.msg && typeof this.msg.payload === 'object' && this.msg.payload !== null) ? this.msg.payload : { };
+            },
+            labels() {
+                return this.data.labels || { };
+            },
+            days() {
+                return Array.isArray(this.data.days) ? this.data.days : [];
+            },
+            plants() {
+                return Array.isArray(this.data.plants) ? this.data.plants : [];
+            },
+            current() {
+                return this.schedules.find(s => s.sid === this.sid);
+            },
+            block() {
+                return (this.data.data || { })[this.plant] || { teams: [], schedules: [], lines: [] };
+            },
+            teams() {
+                return this.block.teams || [];
+            },
+            schedules() {
+                return this.block.schedules || [];
+            },
+            lines() {
+                return this.block.lines || [];
+            },
+            choices() {
+                return [{ value: '', label: this.labels.none }].concat(this.schedules.map(s => ({ value: s.sid, label: s.name })));
+            }
+        },
+        watch: {
+            data: {
+                handler(value) {
+                    if (!this.plants.find(p => p.value === this.plant)) {
+                        this.plant = value.plant || (this.plants[0] ? this.plants[0].value : '');
+                        this.editing = false;
+                    }
+                    // After a save, open the saved schedule
+                    if (typeof value.selected === 'string') {
+                        this.pick(value.selected);
+                    } else if (this.editing && this.sid !== '' && !this.current) {
+                        this.editing = false;
+                    }
+                },
+                immediate: true
+            }
+        },
+        methods: {
+            pick(sid) {
+                this.sid = sid;
+                const s = this.schedules.find(x => x.sid === sid);
+                const slots = [0, 1, 2, 3].map(i => {
+                    const slot = s && Array.isArray(s.slots) ? s.slots[i] : null;
+                    return slot ? { name: slot.name || '', days: (slot.days || []).slice(), start: slot.start || '', end: slot.end || '' } : null;
+                });
+                this.form = {
+                    name: s ? s.name : '',
+                    teams: s ? (s.teams || []).slice() : [],
+                    slots: slots
+                };
+                this.editing = true;
+            },
+            toggleDay(slot, n) {
+                const i = slot.days.indexOf(n);
+                if (i >= 0) {
+                    slot.days.splice(i, 1);
+                } else {
+                    slot.days.push(n);
+                    slot.days.sort();
+                }
+            },
+            addSlot() {
+                const i = this.form.slots.findIndex(s => !s);
+                if (i >= 0) {
+                    this.form.slots[i] = { name: '', days: [1], start: '05:00', end: '09:00' };
+                }
+            },
+            save() {
+                this.send({ payload: { action: 'save', plant: this.plant, sid: this.sid, name: this.form.name, teams: this.form.teams, slots: this.form.slots } });
+            },
+            remove() {
+                if (window.confirm(this.labels.confirm_delete)) {
+                    this.send({ payload: { action: 'delete', plant: this.plant, sid: this.sid } });
+                }
+            },
+            assign(line, sid) {
+                this.send({ payload: { action: 'assign', plant: this.plant, line: line, sid: sid || '' } });
+            }
+        }
+    }
+    </script>
+
+    <style>
+    .oe-schedule > * {
+        margin-bottom: 0.8em;
+    }
+    .oe-schedule-help {
+        color: var(--oe-soft);
+    }
+    .oe-schedule-types,
+    .oe-schedule-days,
+    .oe-schedule-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4em;
+    }
+    .oe-schedule-sub {
+        font-weight: 600;
+        margin: 0.8em 0 0.3em;
+        color: rgb(var(--v-theme-primary));
+    }
+    .oe-schedule-teams {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 1em;
+    }
+    .oe-schedule-slot {
+        margin-bottom: 0.6em;
+    }
+    .oe-schedule-slot:has(> .oe-schedule-slot-head) {
+        border: 1px solid var(--oe-lit);
+        border-radius: 6px;
+        padding: 0.5em;
+    }
+    .oe-schedule-slot-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.4em;
+    }
+    .oe-schedule-times {
+        display: grid;
+        grid-template-columns: 1fr 1fr 2fr;
+        gap: 0.4em;
+        margin-top: 0.5em;
+    }
+    .oe-schedule-actions {
+        margin-top: 1em;
+    }
+    .oe-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .oe-table th,
+    .oe-table td {
+        padding: 0.3em 0.5em;
+        border-bottom: 1px solid var(--oe-lit);
+    }
+    .oe-table thead th {
+        background: var(--oe-lit);
+        color: var(--oe-text);
+        font-weight: 600;
+    }
+    </style>
+  storeOutMessages: true
+  passthru: false
+  resendOnRefresh: true
+  templateScope: local
+  className: ''
+  x: 464
+  'y': 5660
+  wires:
+    - - 56a4dfe46acebd6f
+- id: 56a4dfe46acebd6f
+  type: function
+  z: 64ce08af468b8197
+  g: 696679ea8bc9321a
+  name: action
+  func: |-
+    // Save, delete or assign schedule types
+
+    msg = await node.linkcall('kernel - hmi', msg);
+
+    const notice = async (text) => {
+        msg.notice = text;
+        msg = await node.linkcall('ui - notice', msg);
+    };
+
+    if (![ 'admin', 'rt' ].includes(msg.hmi.level)) {
+        await notice(msg.dictionary.option_notice.level_fail);
+
+        return;
+    }
+
+    const kernel = global.get('kernel');
+    const words = msg.dictionary.option_schedule || { };
+    const action = msg.payload?.action || '';
+    const plant = String(msg.payload?.plant || '');
+    const sid = String(msg.payload?.sid || '');
+    const schedules = kernel.schedule || { };
+    const lineschedules = kernel.lineschedule || { };
+
+    if (typeof kernel.plant[plant] === 'undefined' || (msg.hmi.plant !== '' && msg.hmi.plant !== plant)) {
+        await notice(msg.dictionary.option_notice.update_fail);
+
+        return;
+    }
+
+    const send = (type, entity, value, del) => {
+        let k = { 'type': type, 'entity': entity, 'value': value, 'loop': false };
+        if (del === true) {
+            k.delete = true;
+        }
+        node.send([ { 'topic': '', 'payload': '', 'kernel': k }, null ]);
+    };
+    const linesOf = (s) => Object.keys(kernel.lines).filter(l => kernel.lines[l] === plant && lineschedules[l] === s);
+    const time = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
+
+    let selected;
+
+    if (action === 'save') {
+        const name = String(msg.payload.name || '').trim().slice(0, 40);
+        const teams = [ 'm', 'a', 'n', 'd', 's' ].filter(t => (msg.payload.teams || [ ]).includes(t) && typeof kernel.team[plant + '|' + t] === 'string');
+        let slots = [ ];
+        let valid = true;
+        for (let i = 0; i < 4; i++) {
+            const slot = Array.isArray(msg.payload.slots) ? msg.payload.slots[i] : null;
+            if (typeof slot !== 'object' || slot === null) {
+                slots.push(null);
+
+                continue;
+            }
+            const days = [ ...new Set((Array.isArray(slot.days) ? slot.days : [ ]).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6)) ].sort();
+            const start = String(slot.start || '');
+            const end = String(slot.end || '');
+            if (days.length === 0 || !time.test(start) || !time.test(end) || start === end) {
+                valid = false;
+
+                break;
+            }
+            slots.push({ 'name': String(slot.name || '').trim().slice(0, 30), 'days': days, 'start': start, 'end': end });
+        }
+        while (slots.length && slots[slots.length - 1] === null) {
+            slots.pop();
+        }
+
+        if (!valid) {
+            await notice(words.slot_fail || msg.dictionary.option_notice.update_fail);
+
+            return;
+        }
+        if (name === '' || (teams.length === 0 && slots.filter(s => s !== null).length === 0)) {
+            await notice(words.empty || msg.dictionary.option_notice.update_fail);
+
+            return;
+        }
+
+        const id = sid !== '' && typeof schedules[plant + '|' + sid] === 'object' ? sid : 't' + Date.now().toString(36);
+        send('schedule', plant + '|' + id, { 'name': name, 'teams': teams, 'slots': slots });
+
+        // Lines of this type: forget switched slots that no longer exist
+        const allowed = teams.concat(slots.map((s, i) => s ? String(i + 1) : '').filter(Boolean));
+        for (const line of linesOf(id)) {
+            const period = String(kernel.period[line] || '');
+            const kept = period.split('').filter(p => allowed.includes(p)).join('');
+            if (kept !== period) {
+                send('period', line, kept);
+            }
+        }
+        selected = id;
+
+    } else if (action === 'delete') {
+        if (typeof schedules[plant + '|' + sid] !== 'object') {
+
+            return;
+        }
+        if (linesOf(sid).length > 0) {
+            await notice(words.in_use || msg.dictionary.option_notice.update_fail);
+
+            return;
+        }
+        send('schedule', plant + '|' + sid, '', true);
+
+    } else if (action === 'assign') {
+        const line = String(msg.payload.line || '');
+        if (kernel.lines[line] !== plant || (sid !== '' && typeof schedules[plant + '|' + sid] !== 'object')) {
+            await notice(msg.dictionary.option_notice.update_fail);
+
+            return;
+        }
+        if (sid === '') {
+            send('lineschedule', line, '', true);
+        } else {
+            send('lineschedule', line, sid);
+            // only slots of the new type stay switched
+            const s = schedules[plant + '|' + sid];
+            const allowed = (s.teams || [ ]).concat((s.slots || [ ]).map((x, i) => x ? String(i + 1) : '').filter(Boolean));
+            const period = String(kernel.period[line] || '');
+            const kept = period.split('').filter(p => allowed.includes(p)).join('');
+            if (kept !== period || typeof kernel.period[line] !== 'string') {
+                send('period', line, kept);
+            }
+        }
+
+    } else {
+
+        return;
+    }
+
+    await notice(msg.dictionary.option_notice.update_success || 'Successfully updated');
+
+    // Rebuild the form once the kernel loop has stored the changes
+    await new Promise(resolve => setTimeout(resolve, 300));
+    msg.list = 'schedule';
+    msg.payload = '';
+    if (typeof selected === 'string') {
+        msg.selected = selected;
+    }
+
+    return [ null, msg ];
+  outputs: 2
+  timeout: 0
+  noerr: 0
+  initialize: ''
+  finalize: ''
+  libs: []
+  x: 644
+  'y': 5660
+  wires:
+    - - 34c3911b9b1806f3
+    - - e2f2a7981c5c994f
+- id: 34c3911b9b1806f3
+  type: link out
+  z: 64ce08af468b8197
+  g: 696679ea8bc9321a
+  name: tree - schedule
+  mode: link
+  links:
+    - e60e4ab7617738c3
+  x: 789
+  'y': 5640
+  wires: []

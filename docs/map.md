@@ -22,4 +22,4 @@ Under the map, a small table gives the number of maintenance counters of the pla
 
 ## Line dialog
 
-Click a line to open its dialog. It lists the equipments of the line with their heating and maintenance icons (the wrench is green while every counter of the equipment is under 75%, orange from 75% and red from 100%), and gives the same commands as the [Programs](programs.md) page for this line: one button per team, and the Auto / Manual button.
+Click a line to open its dialog. It lists the equipments of the line with their heating and maintenance icons (the wrench is green while every counter of the equipment is under 75%, orange from 75% and red from 100%), and gives the same commands as the [Programs](programs.md) page for this line: one button per slot of the schedule type of the line (teams and free slots), and the Auto / Manual button (technical managers and administrators only).

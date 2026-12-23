@@ -19,7 +19,7 @@ Only users whose Telegram name is set in the [Users](users.md) page can command 
 Send `/bot` to the group: the bot answers with buttons to choose a plant, a line and an equipment, then offers the available actions:
 
 - switch the heating on or off;
-- suspend or resume the program of the line;
+- suspend or resume the program of the line (technical managers and administrators only);
 - reset the partial hour meter or cycle counter.
 
 ## Disable the bot
