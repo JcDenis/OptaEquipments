@@ -834,16 +834,79 @@
     }
 
     .nrdb-ui-group {
-        border-radius: 4px;
-        box-shadow: 3px 2px 2px rgba(var(--v-border-color), var(--v-border-opacity));
+        border-radius: 6px;
+        box-shadow: none;
     }
-    .v-toolbar {
-        background: rgb(var(--v-theme-background));
+    /*
+     * Design (OptaLinker look), light mode.
+     * Colors: theme node "Default Theme" (Vuetify variables --v-theme-*)
+     * and colors palette of the dictionary (option_color, variables --oe-*).
+     */
+    body,
+    .v-application {
+        font-family: "Segoe UI", system-ui, Roboto, Helvetica, Arial, sans-serif;
+        color: var(--oe-text);
+    }
+    :focus-visible {
+        outline: 3px solid var(--oe-accent);
+        outline-offset: 2px;
+    }
+
+    /* Header bar: dark bar, page buttons underlined, current page in accent color */
+    .v-toolbar.oe-nav {
+        background: var(--oe-bar);
+        color: var(--oe-bar-text);
         padding: 0 0.5em;
     }
-    .v-toolbar .v-btn-group {
+    .oe-nav .v-btn-group {
         z-index: 2;
-        background: rgb(var(--v-theme-navigation-background));
+        height: 100%;
+        background: transparent;
+        border: 0;
+    }
+    .oe-nav .v-btn-group .v-btn {
+        height: 100%;
+        border-radius: 0;
+        color: var(--oe-bar-text);
+        border-bottom: 4px solid transparent;
+    }
+    .oe-nav .v-btn-group .v-btn:hover {
+        border-bottom-color: var(--oe-bar-soft);
+    }
+    .oe-nav .v-btn-group .v-btn.v-btn--active {
+        border-bottom-color: var(--oe-accent);
+    }
+    .oe-nav .v-btn-group .v-btn .v-btn__overlay {
+        opacity: 0 !important;
+    }
+    .oe-nav .v-toolbar-title {
+        font-weight: 600;
+        color: var(--oe-bar-text);
+    }
+    .oe-nav .oe-nav-app {
+        margin: 0 1em;
+        color: var(--oe-bar-soft);
+        white-space: nowrap;
+    }
+
+    /* Groups: white cards with a thin border */
+    .nrdb-ui-group .v-card {
+        box-shadow: none;
+    }
+
+    /* Tables: light header */
+    .v-table thead th,
+    .v-data-table thead th {
+        background: var(--oe-lit) !important;
+        color: var(--oe-text) !important;
+        font-weight: 600 !important;
+    }
+
+    /* Buttons: bold labels as OptaLinker */
+    .v-btn {
+        font-weight: 600;
+        letter-spacing: normal;
+        text-transform: none;
     }
 
     .oe-vendor {
@@ -1263,10 +1326,11 @@
     <template>
         <Teleport v-if="mounted" to="#oe-header">
             <v-toolbar class="oe-nav"> 
-            <v-btn-toggle v-model="oe_page.id" color="primary" variant="outlined" divided mandatory>
+            <v-btn-toggle v-model="oe_page.id" variant="text" mandatory>
                 <v-btn v-for="btn in oe_buttons" :value="btn.id" :icon="btn.icon" :title="btn.title" @click="oe_nav(btn)"></v-btn>
             </v-btn-toggle>
             <v-toolbar-title :text="oe_page.title"></v-toolbar-title>
+            <span class="oe-nav-app">{{ oe_page.header === 'none' ? '' : oe_page.header }}</span>
             </v-toolbar>
         </Teleport>
         
@@ -1323,6 +1387,13 @@
                     }
 
                     this.oe_page = { ...msg.page_data };
+
+                    // Colors palette as CSS variables: --oe-<key> (ex: bar_text => --oe-bar-text)
+                    if (typeof msg.palette === 'object' && msg.palette !== null) {
+                        for (const key in msg.palette) {
+                            document.documentElement.style.setProperty('--oe-' + key.replace(/_/g, '-'), msg.palette[key]);
+                        }
+                    }
 
                     document.documentElement.setAttribute("lang", this.oe_page.lang);
                     document.documentElement.setAttribute("translate", "no");
@@ -2460,6 +2531,11 @@
     // UI menu
 
     msg.page_data.title = msg.hmi.page;
+
+
+    // Colors palette for dashboard CSS variables
+
+    msg.palette = msg.dictionary.option_color;
 
 
     delete msg.dictionary;
@@ -6506,14 +6582,25 @@
                     'servicemeter': "Lecture d'heures restantes avant maintenance",
                     'uptimemeter': 'Durée de fonctionnement'
                 },
+                // Colors palette, single source of colors used by flows and dashboard CSS (variables --oe-<key>, set by ui - menu).
+                // Base colors of the dashboard (primary, page, groups) are in the theme node "Default Theme".
                 'option_color': {
-                    'on': '#008000',
-                    'off': '#FF0000',
-                    'median': '#F08000',
-                    'none': '#808000',
-                    'theme': '#073d87',
-                    'empty': '#999999',
-                    'hidden': '#EEEEEE'
+                    // States
+                    'on': '#1fae6e',
+                    'off': '#d64541',
+                    'median': '#ff914d',
+                    'none': '#7d929c',
+                    'theme': '#1b7280',
+                    'empty': '#c3cfcc',
+                    'hidden': '#dfe8e5',
+                    // Design
+                    'text': '#2f414f',
+                    'soft': '#566976',
+                    'lit': '#dcf3ec',
+                    'bar': '#2f414f',
+                    'bar_text': '#ffffff',
+                    'bar_soft': '#c7dad4',
+                    'accent': '#ff914d'
                 },
                 'option_select': {
                     'plant': 'Select a plant',
