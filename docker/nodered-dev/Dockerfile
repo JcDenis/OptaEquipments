@@ -3,7 +3,7 @@
 # flows can then be edited and pushed from the Node-RED editor.
 # Build from the repository root:
 #   docker build -f docker/nodered-dev/Dockerfile -t optaequipments-dev .
-FROM nodered/node-red:5.0.10-24
+FROM nodered/node-red:5.0.12-24
 
 COPY --chmod=755 docker/nodered-dev/entrypoint.sh /optaequipments-entrypoint.sh
 
